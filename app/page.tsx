@@ -32,8 +32,8 @@ export default function Home() {
           <figure className="card p-5">
             <p className="text-4xl font-semibold text-brand tabular">47.5%</p>
             <figcaption className="mt-2 text-sm text-muted">
-              of invited first-degree relatives were tested, even when testing was free or low-cost, in an online cascade programme for
-              hereditary cancer risk.
+              of invited first-degree relatives were tested in an online hereditary cancer programme, even though testing cost them only
+              $50 out of pocket.
             </figcaption>
           </figure>
           <figure className="card p-5">

@@ -31,9 +31,10 @@ export default function Method() {
           get their X only from their mother and daughters always get their father&apos;s X.
         </li>
         <li>
-          <strong>Test results</strong> are evidence. A test reporting <i>k</i> copies has likelihood C(g,k)·s<sup>k</sup>(1−s)
-          <sup>g−k</sup>, where <i>s</i> is the chance that a present copy is detected (100% for a targeted test of a known family
-          variant; 90% reproduces the CF panel example). There are no false positives.
+          <strong>Test results</strong> are evidence. Each copy that is present is detected with probability <i>s</i> (100% for a
+          targeted test of a known family variant; 90% reproduces the CF panel example), and there are no false positives. For a
+          dominant condition the test reads positive or negative: P(negative | g) = (1−s)<sup>g</sup>. For recessive and X-linked
+          conditions it reports the number of copies <i>k</i>, with likelihood C(g,k)·s<sup>k</sup>(1−s)<sup>g−k</sup>.
         </li>
         <li>
           <strong>Affected / unaffected status</strong> (optional) uses an editable cumulative penetrance curve <i>f</i>(age): P(affected
@@ -46,7 +47,8 @@ export default function Method() {
       <p className="mt-2">The posterior for person <i>j</i> sums the joint distribution over every other person&apos;s genotype:</p>
       <Eq>P(g_j | evidence) ∝ Σ over all other g  Π_founders P(g_i) · Π_children P(g_c | g_father, g_mother) · Π_i P(evidence_i | g_i)</Eq>
       <p>
-        Summing naively over 3<sup>n</sup> combinations is impossible for a 16-person family (43 million terms), so the engine uses
+        Summing naively over 3<sup>n</sup> combinations grows fast (43 million terms for 16 people, over 10<sup>19</sup> for 40, and the
+        ranking repeats it for every candidate and result), so the engine uses
         variable elimination: it multiplies the factors that mention one person, sums that person out, and repeats, choosing at each
         step the person whose elimination creates the smallest table. Family trees are close to trees, so the tables stay tiny and a
         full update with the ranking takes milliseconds on the server. Loops (for example cousins who have children together) are
@@ -107,7 +109,6 @@ export default function Method() {
           Centers for Disease Control and Prevention. Cascade testing.{" "}
           <a className="text-brand underline" href="https://www.cdc.gov/cascade-testing/about/index.html">cdc.gov/cascade-testing</a>
         </li>
-        <li>Koller D, Friedman N. <i>Probabilistic Graphical Models: Principles and Techniques.</i> MIT Press, 2009 (variable elimination).</li>
       </ol>
     </article>
   );
