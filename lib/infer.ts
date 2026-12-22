@@ -20,7 +20,7 @@ function carrierOf(p: number[]): number {
 
 export function outcomeLabel(copies: number, mode: Pedigree["settings"]["mode"]): string {
   if (copies === 0) return "Negative";
-  if (mode === "AD") return copies === 1 ? "Positive" : "Positive (2 copies)";
+  if (mode === "AD") return "Positive";
   return copies === 1 ? "1 copy" : "2 copies";
 }
 
@@ -53,7 +53,7 @@ export function infer(ped: Pedigree, opts: { rank?: boolean } = {}): InferenceRe
   if (opts.rank !== false) {
     ped.people.forEach((p, i) => {
       if (p.deceased || p.test !== null) return;
-      const card = cardinality(p, ped.settings.mode);
+      const card = ped.settings.mode === "AD" ? 2 : cardinality(p, ped.settings.mode);
       const outcomes: Outcome[] = [];
       let expectedH = 0;
       let expectedSettled = 0;

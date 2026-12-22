@@ -71,18 +71,25 @@ export function evidenceLikelihood(settings: Settings, p: Person, g: number, ext
     const s = settings.testSensitivity;
     // each present copy is detected independently with probability s; no false positives
     const card = cardinality(p, settings.mode);
+    if (settings.mode === "AD") {
+      // a dominant test reports carrier / non-carrier: positive if at least one copy is detected
+      const missAll = Math.pow(1 - s, g);
+      return (test >= 1 ? 1 - missAll : missAll) * phenotypeLikelihood(settings, p, g);
+    }
     if (test >= card) return 0;
     if (test > g) return 0;
     const missed = g - test;
     l *= binom(g, test) * Math.pow(s, test) * Math.pow(1 - s, missed);
   }
-  if (settings.usePhenotype && p.status !== "unknown") {
-    const pen = penetranceAt(settings, p.age);
-    const scale = riskScale(settings, p.sex, g);
-    const pAff = scale * pen + (1 - scale * pen) * settings.phenocopy;
-    l *= p.status === "affected" ? pAff : 1 - pAff;
-  }
-  return l;
+  return l * phenotypeLikelihood(settings, p, g);
+}
+
+function phenotypeLikelihood(settings: Settings, p: Person, g: number): number {
+  if (!settings.usePhenotype || p.status === "unknown") return 1;
+  const pen = penetranceAt(settings, p.age);
+  const scale = riskScale(settings, p.sex, g);
+  const pAff = scale * pen + (1 - scale * pen) * settings.phenocopy;
+  return p.status === "affected" ? pAff : 1 - pAff;
 }
 
 function binom(n: number, k: number): number {

@@ -71,7 +71,9 @@ export function Planner({ initialExample }: { initialExample?: string }) {
   const sel = ped.people.find((p) => p.id === selected) ?? null;
   const name = (id: string) => {
     const p = ped.people.find((q) => q.id === id);
-    const l = labels.get(id) ?? "Relative";
+    let l = labels.get(id) ?? "Relative";
+    const same = ped.people.filter((q) => !q.name?.trim() && labels.get(q.id) === l);
+    if (same.length > 1 && !p?.name?.trim()) l = `${l} ${same.findIndex((q) => q.id === id) + 1}`;
     return p?.name?.trim() ? `${p.name.trim()} (${lowerFirst(l)})` : l;
   };
 
@@ -101,7 +103,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
             Click anyone in the tree to edit them or add relatives. Every number updates as you go.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Example families">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>button]:shrink-0" role="group" aria-label="Example families">
           {EXAMPLES.map((e) => (
             <button
               key={e.key}
@@ -129,8 +131,8 @@ export function Planner({ initialExample }: { initialExample?: string }) {
         <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">{getExample(exampleKey).blurb} (Fictional family.)</p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <section className="card lg:col-span-8 overflow-hidden" aria-labelledby="tree-h">
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        <section className="card lg:col-span-8 overflow-hidden lg:sticky lg:top-20" aria-labelledby="tree-h">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 id="tree-h" className="font-semibold">
               {ped.settings.condition?.trim() || "Family tree"}
@@ -188,7 +190,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
         </aside>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
         <EveryoneTable ped={ped} result={result} name={name} onSelect={setSelected} />
         <SettingsPanel ped={ped} onChange={setPed} />
       </div>

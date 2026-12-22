@@ -176,7 +176,7 @@ describe("family letters", () => {
   it("states the estimate, says it is not a test result, and points to a clinician", () => {
     const l = writeLetter(getExample("hboc").pedigree, "aunt", { from: "Maya" });
     if (typeof l === "string") throw new Error(l);
-    expect(l.body).toContain("Dear Maternal aunt");
+    expect(l.body).toContain("Dear [Aunt's name],");
     expect(l.body).toContain("25%");
     expect(l.body).toContain("1 in 4");
     expect(l.body).toContain("not a test result");
@@ -188,5 +188,13 @@ describe("family letters", () => {
     if (typeof l === "string") throw new Error(l);
     expect(l.body).toContain("very likely that you carry it");
     expect(typeof writeLetter(getExample("lynch").pedigree, "you")).toBe("string");
+  });
+});
+
+describe("dominant test outcomes", () => {
+  it("offers only negative / positive for a dominant condition", () => {
+    const r = infer(getExample("hboc").pedigree);
+    if (!r.ok) throw new Error();
+    for (const rec of r.ranking) expect(rec.outcomes.map((o) => o.label).sort()).toEqual(["Negative", "Positive"]);
   });
 });

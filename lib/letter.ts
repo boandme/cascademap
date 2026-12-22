@@ -25,7 +25,8 @@ export function writeLetter(ped: Pedigree, personId: string, opts: { from?: stri
   const rel = labels.get(personId) ?? "Relative";
   const gene = ped.settings.gene?.trim();
   const condition = ped.settings.condition?.trim() || "an inherited condition";
-  const greeting = person.name?.trim() || rel;
+  const plain = rel.replace(/^(Maternal|Paternal) /, "");
+  const greeting = person.name?.trim() || `[${plain.charAt(0).toUpperCase()}${plain.slice(1)}'s name]`;
   const s = ped.settings;
   const paras: string[] = [];
   paras.push(`Dear ${greeting},`);
@@ -67,9 +68,10 @@ export function writeLetter(ped: Pedigree, personId: string, opts: { from?: stri
   const rec = result.ranking.find((x) => x.id === personId);
   if (rec && rec.expectedSettled >= 0.5) {
     paras.push(
-      `Your result would also help the rest of the family: depending on the answer, it could clarify the chances for ${Math.max(
-        ...rec.outcomes.map((o) => o.settles.length),
-      )} other relative(s).`,
+      (() => {
+        const n = Math.max(...rec.outcomes.map((o) => o.settles.length));
+        return `Your result would also help the rest of the family: depending on the answer, it could clarify the chances for ${n} other ${n === 1 ? "relative" : "relatives"}.`;
+      })(),
     );
   }
   if (person.age !== undefined && person.age < 18 && s.mode === "AD") {
