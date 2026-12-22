@@ -98,6 +98,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
 
   function loadExample(key: string) {
     setExampleKey(key);
+    setResult(null);
     setPed(structuredClone(getExample(key).pedigree));
     setSelected(null);
     setNotice(null);
@@ -123,10 +124,47 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               {e.title}
             </button>
           ))}
+          <button className="btn btn-ghost" onClick={() => {
+            const blob = new Blob([JSON.stringify(ped, null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "cascademap-family.json";
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}>
+            Save file
+          </button>
+          <label className="btn btn-ghost cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#f2a900]">
+            Open file
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                try {
+                  const parsed = JSON.parse(await f.text());
+                  const res = await fetch("/api/infer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
+                  const data = await res.json();
+                  if (res.status === 400) { setNotice(`That file isn't a CascadeMap family: ${data.error}`); return; }
+                  setExampleKey("file");
+                  setResult(null);
+                  setPed(parsed);
+                  setSelected(null);
+                  setNotice(null);
+                } catch {
+                  setNotice("That file couldn't be read as a CascadeMap family.");
+                }
+              }}
+            />
+          </label>
           <button
             className={`btn ${exampleKey === "blank" ? "btn-primary" : "btn-ghost"}`}
             onClick={() => {
               setExampleKey("blank");
+              setResult(null);
               setPed(blankFamily());
               setSelected("you");
             }}
@@ -136,7 +174,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
         </div>
       </div>
 
-      {exampleKey !== "blank" && (
+      {exampleKey !== "blank" && exampleKey !== "file" && (
         <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">{getExample(exampleKey).blurb} (Fictional family.)</p>
       )}
 
@@ -428,7 +466,7 @@ function TestNext({
   onShow: (id: string) => void;
 }) {
   if (!result) return <div className="card p-5 text-sm text-muted">Working out who to test next…</div>;
-  const list = result.ranking.filter((r) => r.infoGain >= 0.01).slice(0, 3);
+  const list = result.ranking.filter((r) => r.infoGain >= 0.01 && ped.people.some((p) => p.id === r.id)).slice(0, 3);
   const max = Math.max(...result.ranking.map((r) => r.infoGain), 1e-9);
   return (
     <section className="card p-5" aria-labelledby="next-h">
@@ -492,7 +530,7 @@ function EveryoneTable({
   onSelect: (id: string) => void;
 }) {
   const rows = result
-    ? [...result.people].sort((a, b) => b.carrier - a.carrier)
+    ? [...result.people].filter((r) => ped.people.some((p) => p.id === r.id)).sort((a, b) => b.carrier - a.carrier)
     : [];
   const byId = new Map(ped.people.map((p) => [p.id, p]));
   return (

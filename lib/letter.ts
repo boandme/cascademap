@@ -36,7 +36,13 @@ export function writeLetter(ped: Pedigree, personId: string, opts: { from?: stri
     } that is linked to ${condition}.${opts.variant?.trim() ? ` The exact variant is ${opts.variant.trim()}.` : ""}`,
   );
   const isBlood = !rel.endsWith("partner") && rel !== "Relative";
-  if (person.test !== null) {
+  if (!isBlood && person.test === null) {
+    paras.push(
+      `You aren't my blood relative, so your own chance of carrying it is about the same as anyone's in the general population (around ${pct(
+        r.carrier,
+      )}). I'm sharing this because it may matter for our children and the rest of the family, and because a test is the only way to be sure.`,
+    );
+  } else if (person.test !== null) {
     paras.push(
       `You have already had a test for this variant, so you know your own result. I'm writing because our family's results fit together, and yours helps others in the family understand theirs.`,
     );

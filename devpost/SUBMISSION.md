@@ -20,7 +20,7 @@ CascadeMap is a website with three parts.
 
 **Test next.** For every living, untested relative, CascadeMap simulates each possible test result, re-runs the full calculation, and measures how much the family's total uncertainty would drop on average (expected information gain, in bits). The top three are explained in plain words, for example: "Mother: Negative (50%): Father becomes a near-certain carrier; Maternal aunt and both cousins cleared. Positive (50%): Father and Paternal uncle cleared; 3 relatives rise." It is a ranking of information, not an instruction to test anyone, and it notes that predictive testing of children for adult-onset conditions is usually deferred.
 
-**Letters.** For any relative, one click writes a calm, plain-language letter: what was found, that person's estimated chance (as a percentage and as "about 1 in N"), that it is an estimate and not a test result, why it matters for this inheritance pattern, how their result would help others, and a suggestion to talk to a doctor or genetic counsellor. It can be copied or printed.
+**Letters.** For any relative, one click writes a calm, plain-language letter: what was found, that person's estimated chance (as a percentage and as "about 1 in N"), that it is an estimate and not a test result, why it matters for this inheritance pattern, how their result would help others, and a suggestion to talk to a doctor or genetic counsellor. It can be copied or printed. Partners who married into the family get a different letter, because their own chance is just the population rate.
 
 There is also a **Learn** page with interactive Bayesian tables for the worked examples in Ogino and Wilson's review (Kennedy disease, cystic fibrosis, Duchenne muscular dystrophy), and a **Method** page with the full model.
 
@@ -30,7 +30,7 @@ There is also a **Learn** page with interactive Bayesian tables for the worked e
 - **Bayes over a pedigree.** The posterior for each person is the sum of the joint probability over all other people's genotypes, which is exactly the prior × conditional → joint → posterior reasoning counsellors do by hand, extended to everyone in the family at once.
 
 ## How we built it
-I built it as a Next.js (App Router, TypeScript) site with Tailwind CSS. The calculations run in two server API routes, `/api/infer` and `/api/letter`. Nothing is stored and there are no external services or keys.
+I built it as a Next.js (App Router, TypeScript) site with Tailwind CSS. The calculations run in two server API routes, `/api/infer` and `/api/letter`. Nothing is stored on the server and there are no external services or keys. A family can be saved to and reopened from a local JSON file.
 
 The core is a small exact-inference engine I wrote from scratch:
 1. The family tree becomes a factor graph: one prior factor per founder, one transmission factor P(child | father, mother) per child, and evidence likelihoods multiplied in.
@@ -39,13 +39,14 @@ The core is a small exact-inference engine I wrote from scratch:
 4. Relationship names are computed from the closest common ancestor (generations up from the proband, generations down to the relative, maternal or paternal side, half or full).
 5. The tree is drawn with standard pedigree symbols in SVG. The layout assigns generations, groups partners into units, orders each generation by the positions of parents and children, and places people with an isotonic-regression step so siblings centre under their parents without overlapping.
 
-The engine has 25 automated tests (Vitest). They check it against the published worked examples (Kennedy disease 1/9; CF sibling 2/3, and 1/6 after a negative 90%-detection panel) and against hand-derived Mendelian cases (parents, siblings and children 1/2, aunts 1/4, first cousins 1/8; daughters of an affected man obligate carriers under X-linked inheritance). They also cover impossible-evidence detection, information-gain properties, the tree editor, relationship labels and the letters.
+The project has 26 automated tests (Vitest). They check it against the published worked examples (Kennedy disease 1/9; CF sibling 2/3, and 1/6 after a negative 90%-detection panel) and against hand-derived Mendelian cases (parents, siblings and children 1/2, aunts 1/4, first cousins 1/8; daughters of an affected man obligate carriers under X-linked inheritance). They also cover impossible-evidence detection, information-gain properties, the tree editor, relationship labels and the letters.
 
 ## Challenges we ran into
 - **Matching the textbook, then disagreeing with it on purpose.** My first CF test failed: the engine said 17.2%, not the textbook's 1/6. The engine was right. The textbook treats the parents of an affected child as exactly heterozygous, while the full model with a realistic allele frequency (q = 0.02) allows a small chance that a parent carries two copies. With a very rare allele the engine converges to 1/6. Now the test suite checks both, and the Learn page explains the difference.
 - **Making "information gain" mean something to a family.** "2.85 bits" means nothing to a worried person. I added a second layer that lists, for each possible result, who would be settled (moved from between 1% and 99% to below 1% or above 99%) and who would move by at least 10 points.
 - **Dominant test outcomes.** I first modelled every test as reporting 0, 1 or 2 copies, which made the dominant ranking show a meaningless "positive, 2 copies (<0.1%)" outcome. Dominant tests are now modelled as positive or negative.
 - **Pedigree layout.** Drawing a readable family tree automatically is hard, especially when both the maternal and paternal sides are present. I went through several approaches before settling on generation layers with barycentre ordering and isotonic placement.
+- **Switching families mid-calculation.** In review I found that switching example families could briefly pair the new tree with the previous tree's results and crash the page. The planner now clears stale results and ignores rows for people who are no longer in the tree.
 - **Impossible evidence.** Two negative parents and a positive child cannot happen without a new variant. Instead of showing numbers that are nonsense, the planner says the results don't fit and suggests checking them or allowing new variants.
 
 ## Accomplishments that we're proud of

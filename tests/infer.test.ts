@@ -198,3 +198,12 @@ describe("dominant test outcomes", () => {
     for (const rec of r.ranking) expect(rec.outcomes.map((o) => o.label).sort()).toEqual(["Negative", "Positive"]);
   });
 });
+
+describe("letters to partners", () => {
+  it("doesn't tell a married-in partner they may have inherited it", () => {
+    const l = writeLetter(getExample("hboc").pedigree, "partner");
+    if (typeof l === "string") throw new Error(l);
+    expect(l.body).toContain("aren't my blood relative");
+    expect(l.body).not.toContain("may have inherited");
+  });
+});
