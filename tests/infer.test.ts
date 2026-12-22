@@ -145,3 +145,48 @@ describe("validation", () => {
     for (const k of ["hboc", "lynch", "kennedy", "cf"]) expect(typeof parsePedigree(getExample(k).pedigree)).toBe("object");
   });
 });
+
+import { relationshipLabels } from "@/lib/relationships";
+describe("relationship labels", () => {
+  it("names relatives relative to the proband", () => {
+    const l = relationshipLabels(getExample("hboc").pedigree);
+    expect(l.get("you")).toBe("You");
+    expect(l.get("mom")).toBe("Mother");
+    expect(l.get("aunt")).toBe("Maternal aunt");
+    expect(l.get("uncle")).toBe("Paternal uncle");
+    expect(l.get("c1")).toBe("Maternal first cousin");
+    expect(l.get("mgm")).toBe("Maternal grandmother");
+    expect(l.get("auntH")).toBe("Maternal aunt's partner");
+    expect(l.get("partner")).toBe("Your partner");
+    expect(l.get("dau")).toBe("Daughter");
+    expect(l.get("sis")).toBe("Sister");
+  });
+  it("detects half-siblings", () => {
+    const l = relationshipLabels({
+      probandId: "a",
+      settings: defaultSettings(),
+      people: [P("f", "M"), P("m1", "F"), P("m2", "F"), P("a", "F", { fatherId: "f", motherId: "m1" }), P("b", "M", { fatherId: "f", motherId: "m2" })],
+    });
+    expect(l.get("b")).toBe("Half-brother");
+  });
+});
+
+import { writeLetter } from "@/lib/letter";
+describe("family letters", () => {
+  it("states the estimate, says it is not a test result, and points to a clinician", () => {
+    const l = writeLetter(getExample("hboc").pedigree, "aunt", { from: "Maya" });
+    if (typeof l === "string") throw new Error(l);
+    expect(l.body).toContain("Dear Maternal aunt");
+    expect(l.body).toContain("25%");
+    expect(l.body).toContain("1 in 4");
+    expect(l.body).toContain("not a test result");
+    expect(l.body).toMatch(/genetic counsellor/);
+    expect(l.body).toContain("BRCA2");
+  });
+  it("handles obligate carriers and refuses the proband", () => {
+    const l = writeLetter(getExample("lynch").pedigree, "dad");
+    if (typeof l === "string") throw new Error(l);
+    expect(l.body).toContain("very likely that you carry it");
+    expect(typeof writeLetter(getExample("lynch").pedigree, "you")).toBe("string");
+  });
+});
