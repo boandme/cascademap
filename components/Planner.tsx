@@ -1,0 +1,635 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PedigreeChart, Legend } from "./PedigreeChart";
+import { EXAMPLES, defaultSettings, getExample } from "@/lib/examples";
+import { addChild, addParents, addPartner, addSibling, canRemove, removePerson, update } from "@/lib/edit";
+import { oneIn, pct } from "@/lib/format";
+import { relationshipLabels } from "@/lib/relationships";
+import type { InferenceError, InferenceResult, Mode, Pedigree, Person, Recommendation } from "@/lib/types";
+
+const MODE_NAMES: Record<Mode, string> = {
+  AD: "Autosomal dominant",
+  AR: "Autosomal recessive",
+  XLR: "X-linked recessive",
+};
+
+function blankFamily(): Pedigree {
+  return {
+    probandId: "you",
+    settings: { ...defaultSettings("AD"), condition: "", gene: "" },
+    people: [{ id: "you", sex: "F", test: 1, status: "unknown" }],
+  };
+}
+
+function lowerFirst(s: string) {
+  return s === "You" ? "you" : s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+export function Planner({ initialExample }: { initialExample?: string }) {
+  const [ped, setPed] = useState<Pedigree>(() => structuredClone(getExample(initialExample ?? "hboc").pedigree));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [result, setResult] = useState<InferenceResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [exampleKey, setExampleKey] = useState(initialExample ?? "hboc");
+  const labels = useMemo(() => relationshipLabels(ped), [ped]);
+  const resMap = useMemo(() => (result ? new Map(result.people.map((p) => [p.id, p])) : null), [result]);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/infer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(ped),
+          signal: ctrl.signal,
+        });
+        const data = (await res.json()) as InferenceResult | InferenceError;
+        if (data.ok) {
+          setResult(data);
+          setError(null);
+        } else setError(data.error);
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setError("Couldn't reach the calculation service. Check your connection and try again.");
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false);
+      }
+    }, 200);
+    return () => {
+      ctrl.abort();
+      clearTimeout(t);
+    };
+  }, [ped]);
+
+  const top = result?.ranking[0];
+  useEffect(() => setHighlight(top?.id ?? null), [top?.id]);
+
+  const sel = ped.people.find((p) => p.id === selected) ?? null;
+  const name = (id: string) => {
+    const p = ped.people.find((q) => q.id === id);
+    const l = labels.get(id) ?? "Relative";
+    return p?.name?.trim() ? `${p.name.trim()} (${lowerFirst(l)})` : l;
+  };
+
+  function apply(r: { ped: Pedigree; error?: string }, focus?: string) {
+    if (r.error) {
+      setNotice(r.error);
+      return;
+    }
+    setNotice(null);
+    setPed(r.ped);
+    if (focus) setSelected(focus);
+  }
+
+  function loadExample(key: string) {
+    setExampleKey(key);
+    setPed(structuredClone(getExample(key).pedigree));
+    setSelected(null);
+    setNotice(null);
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Family planner</h1>
+          <p className="mt-1 max-w-2xl text-muted">
+            Click anyone in the tree to edit them or add relatives. Every number updates as you go.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Example families">
+          {EXAMPLES.map((e) => (
+            <button
+              key={e.key}
+              onClick={() => loadExample(e.key)}
+              className={`btn ${exampleKey === e.key ? "btn-primary" : "btn-ghost"}`}
+              aria-pressed={exampleKey === e.key}
+            >
+              {e.title}
+            </button>
+          ))}
+          <button
+            className={`btn ${exampleKey === "blank" ? "btn-primary" : "btn-ghost"}`}
+            onClick={() => {
+              setExampleKey("blank");
+              setPed(blankFamily());
+              setSelected("you");
+            }}
+          >
+            Start from scratch
+          </button>
+        </div>
+      </div>
+
+      {exampleKey !== "blank" && (
+        <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">{getExample(exampleKey).blurb} (Fictional family.)</p>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <section className="card lg:col-span-8 overflow-hidden" aria-labelledby="tree-h">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <h2 id="tree-h" className="font-semibold">
+              {ped.settings.condition?.trim() || "Family tree"}
+              <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted">{MODE_NAMES[ped.settings.mode]}</span>
+            </h2>
+            <span className="text-xs text-muted tabular" aria-live="polite">
+              {loading ? "Calculating…" : result ? `Exact inference over ${ped.people.length} people · ${result.ms} ms` : ""}
+            </span>
+          </div>
+          <div className="overflow-x-auto px-2 py-3">
+            <div className="mx-auto w-max">
+              <PedigreeChart ped={ped} results={resMap} labels={labels} selected={selected} onSelect={setSelected} highlight={highlight} />
+            </div>
+          </div>
+          <div className="border-t border-line px-4 py-3">
+            <Legend />
+          </div>
+        </section>
+
+        <aside className="lg:col-span-4 space-y-5">
+          {error && (
+            <div role="alert" className="rounded-xl border border-alert/30 bg-alert-soft px-4 py-3 text-sm text-alert">
+              <strong className="block">These results don't fit together.</strong>
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div role="status" className="rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
+              {notice}
+            </div>
+          )}
+          {sel ? (
+            <PersonEditor
+              key={sel.id}
+              ped={ped}
+              person={sel}
+              label={labels.get(sel.id) ?? "Relative"}
+              result={resMap?.get(sel.id)}
+              rec={result?.ranking.find((r) => r.id === sel.id)}
+              rank={result ? result.ranking.findIndex((r) => r.id === sel.id) + 1 : 0}
+              onChange={(patch) => setPed(update(ped, sel.id, patch))}
+              onAction={apply}
+              onClose={() => setSelected(null)}
+            />
+          ) : (
+            <div className="card p-5 text-sm text-muted">
+              <h2 className="text-base font-semibold text-ink">Select a person</h2>
+              <p className="mt-1">
+                Click or tab to any symbol in the tree to enter their test result, age or status, add their parents, siblings,
+                partner or children, or write them a letter.
+              </p>
+            </div>
+          )}
+          <TestNext ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
+        </aside>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <EveryoneTable ped={ped} result={result} name={name} onSelect={setSelected} />
+        <SettingsPanel ped={ped} onChange={setPed} />
+      </div>
+    </div>
+  );
+}
+
+function PersonEditor({
+  ped,
+  person,
+  label,
+  result,
+  rec,
+  rank,
+  onChange,
+  onAction,
+  onClose,
+}: {
+  ped: Pedigree;
+  person: Person;
+  label: string;
+  result?: InferenceResult["people"][number];
+  rec?: Recommendation;
+  rank: number;
+  onChange: (patch: Partial<Person>) => void;
+  onAction: (r: { ped: Pedigree; error?: string }, focus?: string) => void;
+  onClose: () => void;
+}) {
+  const hasChildren = ped.people.some((q) => q.fatherId === person.id || q.motherId === person.id);
+  const mode = ped.settings.mode;
+  const maxCopies = mode === "XLR" && person.sex === "M" ? 1 : mode === "AD" ? 1 : 2;
+  const [letter, setLetter] = useState<{ subject: string; body: string } | null>(null);
+  const [letterErr, setLetterErr] = useState<string | null>(null);
+  const [from, setFrom] = useState("");
+  const [copied, setCopied] = useState(false);
+  const letterRef = useRef<HTMLDivElement>(null);
+  const isProband = person.id === ped.probandId;
+
+  async function writeLetter() {
+    setLetterErr(null);
+    setCopied(false);
+    const res = await fetch("/api/letter", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pedigree: ped, personId: person.id, from }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setLetter(data.letter);
+      setTimeout(() => letterRef.current?.focus(), 0);
+    } else setLetterErr(data.error);
+  }
+
+  const id = (s: string) => `${person.id}-${s}`;
+  return (
+    <section className="card p-5 space-y-4" aria-labelledby={id("h")}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 id={id("h")} className="text-lg font-semibold">{label}</h2>
+          {result && (
+            <p className="text-sm text-muted">
+              <span className="text-2xl font-semibold text-ink tabular">{pct(result.carrier)}</span> chance of carrying the variant
+              {oneIn(result.carrier) ? ` (${oneIn(result.carrier)})` : ""}
+              {result.obligate && <span className="ml-1 font-medium text-brand-dark">· obligate carrier</span>}
+            </p>
+          )}
+          {result && mode !== "AD" && (
+            <p className="text-xs text-muted tabular mt-0.5">
+              {mode === "XLR" && person.sex === "M"
+                ? `No copy ${pct(result.genotype[0])} · hemizygous ${pct(result.genotype[1])}`
+                : `0 copies ${pct(result.genotype[0])} · 1 copy ${pct(result.genotype[1])} · 2 copies ${pct(result.genotype[2])}`}
+            </p>
+          )}
+          {rank > 0 && rec && (
+            <p className="mt-1 text-xs font-medium text-teal">#{rank} most informative test in the family ({rec.infoGain.toFixed(2)} bits)</p>
+          )}
+        </div>
+        <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={onClose} aria-label="Close editor">
+          Close
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <label className="label" htmlFor={id("name")}>Name or initials (optional)</label>
+          <input id={id("name")} className="field" value={person.name ?? ""} maxLength={40} onChange={(e) => onChange({ name: e.target.value })} placeholder="e.g. Aunt Rosa" />
+        </div>
+        <fieldset>
+          <legend className="label">Sex</legend>
+          <div className="flex gap-3 text-sm">
+            {(["F", "M"] as const).map((s) => (
+              <label key={s} className="flex items-center gap-1.5">
+                <input type="radio" name={id("sex")} checked={person.sex === s} disabled={hasChildren} onChange={() => onChange({ sex: s, test: person.test === 2 ? 1 : person.test })} />
+                {s === "F" ? "Female" : "Male"}
+              </label>
+            ))}
+          </div>
+          {hasChildren && <p className="mt-1 text-xs text-muted">Fixed: this person has children in the tree.</p>}
+        </fieldset>
+        <div>
+          <label className="label" htmlFor={id("age")}>Age</label>
+          <input
+            id={id("age")}
+            className="field tabular"
+            type="number"
+            min={0}
+            max={120}
+            inputMode="numeric"
+            value={person.age ?? ""}
+            onChange={(e) => {
+              const v = e.target.value === "" ? undefined : Math.max(0, Math.min(120, Number(e.target.value)));
+              onChange({ age: v });
+            }}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor={id("test")}>Genetic test</label>
+          <select
+            id={id("test")}
+            className="field"
+            value={person.test === null ? "" : String(person.test)}
+            onChange={(e) => onChange({ test: e.target.value === "" ? null : (Number(e.target.value) as 0 | 1 | 2) })}
+          >
+            <option value="">Not tested</option>
+            <option value="0">Negative</option>
+            <option value="1">{mode === "AD" ? "Positive" : mode === "XLR" && person.sex === "M" ? "Positive (hemizygous)" : "Positive, 1 copy"}</option>
+            {maxCopies === 2 && <option value="2">Positive, 2 copies</option>}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor={id("status")}>Condition status</label>
+          <select id={id("status")} className="field" value={person.status} onChange={(e) => onChange({ status: e.target.value as Person["status"] })}>
+            <option value="unknown">Unknown</option>
+            <option value="affected">Affected</option>
+            <option value="unaffected">Unaffected</option>
+          </select>
+        </div>
+        <label className="col-span-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!person.deceased} disabled={isProband} onChange={(e) => onChange({ deceased: e.target.checked })} />
+          Deceased (can't be tested; still counts in the tree)
+        </label>
+        {!ped.settings.usePhenotype && person.status !== "unknown" && (
+          <p className="col-span-2 rounded-md bg-paper px-3 py-2 text-xs text-muted">
+            Status is shown on the tree but not used in the maths. Turn on “Use affected / unaffected status” in Settings to include it.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <h3 className="label">Add to the tree</h3>
+        <div className="flex flex-wrap gap-2">
+          {!person.fatherId && (
+            <button className="btn btn-ghost text-xs" onClick={() => onAction(addParents(ped, person.id))}>
+              + Parents
+            </button>
+          )}
+          <button className="btn btn-ghost text-xs" onClick={() => { const r = addSibling(ped, person.id, "F"); onAction(r, r.siblingId); }}>+ Sister</button>
+          <button className="btn btn-ghost text-xs" onClick={() => { const r = addSibling(ped, person.id, "M"); onAction(r, r.siblingId); }}>+ Brother</button>
+          <button className="btn btn-ghost text-xs" onClick={() => { const r = addChild(ped, person.id, "F"); onAction(r, r.childId); }}>+ Daughter</button>
+          <button className="btn btn-ghost text-xs" onClick={() => { const r = addChild(ped, person.id, "M"); onAction(r, r.childId); }}>+ Son</button>
+          <button className="btn btn-ghost text-xs" onClick={() => { const r = addPartner(ped, person.id); onAction(r, r.partnerId); }}>+ Partner</button>
+          {canRemove(ped, person.id) && (
+            <button className="btn btn-ghost text-xs !text-alert" onClick={() => { onAction(removePerson(ped, person.id)); onClose(); }}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!isProband && !person.deceased && (
+        <div className="border-t border-line pt-4 space-y-2">
+          <h3 className="label">Letter to this relative</h3>
+          <div className="flex gap-2">
+            <label className="sr-only" htmlFor={id("from")}>Sign the letter as</label>
+            <input id={id("from")} className="field" placeholder="Sign as (optional)" value={from} maxLength={60} onChange={(e) => setFrom(e.target.value)} />
+            <button className="btn btn-primary shrink-0" onClick={writeLetter}>Write letter</button>
+          </div>
+          {letterErr && <p role="alert" className="text-sm text-alert">{letterErr}</p>}
+          {letter && (
+            <div ref={letterRef} tabIndex={-1} className="rounded-lg border border-line bg-paper p-4 outline-none">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Subject: {letter.subject}</p>
+              <div className="mt-2 whitespace-pre-wrap font-serif text-[15px] leading-relaxed">{letter.body}</div>
+              <div className="no-print mt-3 flex gap-2">
+                <button
+                  className="btn btn-ghost text-xs"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(`${letter.subject}\n\n${letter.body}`);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? "Copied" : "Copy text"}
+                </button>
+                <button className="btn btn-ghost text-xs" onClick={() => window.print()}>Print</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function describeOutcome(o: Recommendation["outcomes"][number], name: (id: string) => string): string {
+  const parts: string[] = [];
+  const cleared = o.settles.filter((s) => s.after <= 0.01);
+  const confirmed = o.settles.filter((s) => s.after >= 0.99);
+  if (confirmed.length) parts.push(`${confirmed.map((s) => name(s.id)).join(", ")} → near-certain carrier`);
+  if (cleared.length) parts.push(`${cleared.map((s) => name(s.id)).join(", ")} → cleared`);
+  const up = o.moves.filter((m) => m.after > m.before);
+  const down = o.moves.filter((m) => m.after < m.before);
+  if (up.length) parts.push(`${up.length} relative${up.length > 1 ? "s" : ""} rise${up.length > 1 ? "" : "s"} (e.g. ${name(up[0].id)} ${pct(up[0].before)} → ${pct(up[0].after)})`);
+  if (down.length) parts.push(`${down.length} fall${down.length > 1 ? "" : "s"} (e.g. ${name(down[0].id)} ${pct(down[0].before)} → ${pct(down[0].after)})`);
+  return parts.length ? parts.join("; ") : "little change for anyone else";
+}
+
+function TestNext({
+  ped,
+  result,
+  name,
+  onShow,
+}: {
+  ped: Pedigree;
+  result: InferenceResult | null;
+  name: (id: string) => string;
+  onShow: (id: string) => void;
+}) {
+  if (!result) return <div className="card p-5 text-sm text-muted">Working out who to test next…</div>;
+  const list = result.ranking.slice(0, 3);
+  const max = Math.max(...result.ranking.map((r) => r.infoGain), 1e-9);
+  return (
+    <section className="card p-5" aria-labelledby="next-h">
+      <h2 id="next-h" className="text-lg font-semibold">Test next</h2>
+      <p className="mt-0.5 text-sm text-muted">
+        Ranked by how much each person&apos;s result would reduce uncertainty across the whole living family.
+      </p>
+      {list.length === 0 ? (
+        <p className="mt-3 text-sm">Every living person in the tree has a result. Nothing left to rank.</p>
+      ) : (
+        <ol className="mt-4 space-y-4">
+          {list.map((r, i) => {
+            const best = Math.max(...r.outcomes.map((o) => o.settles.length));
+            return (
+              <li key={r.id} className="rounded-lg border border-line p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <button className="text-left font-semibold text-brand hover:underline" onClick={() => onShow(r.id)}>
+                    {i + 1}. {name(r.id)}
+                  </button>
+                  <span className="text-xs text-muted tabular">{r.infoGain.toFixed(2)} bits</span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-paper" aria-hidden="true">
+                  <div className="h-1.5 rounded-full bg-teal" style={{ width: `${(r.infoGain / max) * 100}%` }} />
+                </div>
+                {best > 0 && (
+                  <p className="mt-2 text-sm">
+                    Could settle the status of <strong>{best}</strong> other relative{best > 1 ? "s" : ""}.
+                  </p>
+                )}
+                <ul className="mt-2 space-y-1.5 text-xs text-muted">
+                  {r.outcomes.map((o) => (
+                    <li key={o.copies}>
+                      <span className="font-semibold text-ink">{o.label} ({pct(o.probability)}):</span> {describeOutcome(o, name)}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {ped.people.some((p) => p.age !== undefined && p.age < 18 && p.test === null) && ped.settings.mode === "AD" && (
+        <p className="mt-3 text-xs text-muted">
+          Children are ranked like anyone else in the maths, but predictive testing for adult-onset conditions is usually
+          deferred until adulthood.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function EveryoneTable({
+  ped,
+  result,
+  name,
+  onSelect,
+}: {
+  ped: Pedigree;
+  result: InferenceResult | null;
+  name: (id: string) => string;
+  onSelect: (id: string) => void;
+}) {
+  const rows = result
+    ? [...result.people].sort((a, b) => b.carrier - a.carrier)
+    : [];
+  const byId = new Map(ped.people.map((p) => [p.id, p]));
+  return (
+    <section className="card lg:col-span-7 overflow-hidden" aria-labelledby="all-h">
+      <h2 id="all-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Everyone&apos;s chance</h2>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Chance of carrying the family variant for each person</caption>
+          <thead className="bg-paper text-left text-xs uppercase tracking-wide text-muted">
+            <tr>
+              <th scope="col" className="px-5 py-2">Person</th>
+              <th scope="col" className="px-3 py-2 text-right">Chance</th>
+              <th scope="col" className="px-3 py-2">What we know</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const p = byId.get(r.id)!;
+              const known = [
+                p.test === 0 ? "tested negative" : p.test ? "tested positive" : null,
+                r.obligate ? "obligate carrier" : null,
+                r.cleared ? "cleared by family results" : null,
+                p.status !== "unknown" ? p.status : null,
+                p.deceased ? "deceased" : null,
+              ].filter(Boolean);
+              return (
+                <tr key={r.id} className="border-t border-line">
+                  <td className="px-5 py-2">
+                    <button className="text-left hover:underline" onClick={() => onSelect(r.id)}>{name(r.id)}</button>
+                  </td>
+                  <td className="px-3 py-2 text-right font-semibold tabular">{pct(r.carrier)}</td>
+                  <td className="px-3 py-2 text-muted">{known.join(", ") || "inherited risk only"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigree) => void }) {
+  const s = ped.settings;
+  const set = (patch: Partial<Pedigree["settings"]>) => onChange({ ...ped, settings: { ...s, ...patch } });
+  const carrierFreq = s.mode === "XLR" ? s.alleleFreq : 2 * s.alleleFreq * (1 - s.alleleFreq);
+  return (
+    <section className="card lg:col-span-5 p-5 space-y-4" aria-labelledby="set-h">
+      <h2 id="set-h" className="text-lg font-semibold">Settings</h2>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 sm:col-span-1">
+          <label className="label" htmlFor="cond">Condition</label>
+          <input id="cond" className="field" value={s.condition ?? ""} maxLength={80} onChange={(e) => set({ condition: e.target.value })} placeholder="e.g. Lynch syndrome" />
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          <label className="label" htmlFor="gene">Gene</label>
+          <input id="gene" className="field" value={s.gene ?? ""} maxLength={30} onChange={(e) => set({ gene: e.target.value })} placeholder="e.g. MLH1" />
+        </div>
+        <div className="col-span-2">
+          <label className="label" htmlFor="mode">Inheritance</label>
+          <select
+            id="mode"
+            className="field"
+            value={s.mode}
+            onChange={(e) => {
+              const mode = e.target.value as Mode;
+              const d = defaultSettings(mode);
+              onChange({
+                ...ped,
+                settings: { ...d, condition: s.condition, gene: s.gene },
+                people: ped.people.map((p) => ({ ...p, test: p.test === 2 && (mode === "AD" || (mode === "XLR" && p.sex === "M")) ? 1 : p.test })),
+              });
+            }}
+          >
+            {(Object.keys(MODE_NAMES) as Mode[]).map((m) => (
+              <option key={m} value={m}>{MODE_NAMES[m]}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="q">Variant allele frequency</label>
+          <input id="q" className="field tabular" type="number" step="0.0001" min={0.0000001} max={0.5} value={s.alleleFreq} onChange={(e) => set({ alleleFreq: Math.min(0.5, Math.max(1e-7, Number(e.target.value) || 1e-7)) })} />
+          <p className="mt-1 text-xs text-muted">≈ 1 in {Math.round(1 / carrierFreq).toLocaleString("en-US")} {s.mode === "XLR" ? "X chromosomes" : "people carry it"}</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="sens">Test detects variant</label>
+          <div className="flex items-center gap-1">
+            <input id="sens" className="field tabular" type="number" min={50} max={100} step={1} value={Math.round(s.testSensitivity * 100)} onChange={(e) => set({ testSensitivity: Math.min(1, Math.max(0.5, Number(e.target.value) / 100)) })} />
+            <span className="text-sm text-muted">%</span>
+          </div>
+          <p className="mt-1 text-xs text-muted">100% for a targeted test of a known family variant</p>
+        </div>
+        <div className="col-span-2">
+          <label className="label" htmlFor="mu">New-variant rate per transmission</label>
+          <input id="mu" className="field tabular" type="number" min={0} max={0.01} step={0.0001} value={s.mutationRate} onChange={(e) => set({ mutationRate: Math.min(0.01, Math.max(0, Number(e.target.value) || 0)) })} />
+          <p className="mt-1 text-xs text-muted">0 assumes every carrier inherited the variant. Raise it to allow for a new (de novo) variant.</p>
+        </div>
+      </div>
+      <fieldset className="rounded-lg border border-line p-3 space-y-3">
+        <legend className="px-1 text-sm font-semibold">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={s.usePhenotype} onChange={(e) => set({ usePhenotype: e.target.checked })} />
+            Use affected / unaffected status
+          </label>
+        </legend>
+        <p className="text-xs text-muted">
+          Off by default for adult-onset dominant conditions, where penetrance is incomplete and varies by gene. These values are
+          editable assumptions, not gene-specific estimates.
+        </p>
+        {s.usePhenotype && (
+          <>
+            <table className="w-full text-sm">
+              <caption className="text-left text-xs font-semibold text-muted pb-1">Chance a person with the at-risk genotype is affected by age</caption>
+              <thead className="sr-only"><tr><th>Age</th><th>Cumulative risk %</th><th>Remove</th></tr></thead>
+              <tbody>
+                {s.penetrance.map((pt, i) => (
+                  <tr key={i}>
+                    <td className="py-0.5 pr-2">
+                      <label className="sr-only" htmlFor={`pa${i}`}>Age, point {i + 1}</label>
+                      <input id={`pa${i}`} className="field tabular" type="number" min={0} max={120} value={pt.age} onChange={(e) => set({ penetrance: s.penetrance.map((q, j) => (j === i ? { ...q, age: Math.min(120, Math.max(0, Number(e.target.value))) } : q)) })} />
+                    </td>
+                    <td className="py-0.5 pr-2">
+                      <label className="sr-only" htmlFor={`pr${i}`}>Risk percent, point {i + 1}</label>
+                      <input id={`pr${i}`} className="field tabular" type="number" min={0} max={100} value={Math.round(pt.risk * 100)} onChange={(e) => set({ penetrance: s.penetrance.map((q, j) => (j === i ? { ...q, risk: Math.min(1, Math.max(0, Number(e.target.value) / 100)) } : q)) })} />
+                    </td>
+                    <td className="py-0.5 text-xs text-muted">%</td>
+                    <td>
+                      <button className="btn btn-ghost !px-2 !py-1 text-xs" aria-label={`Remove point ${i + 1}`} disabled={s.penetrance.length <= 1} onClick={() => set({ penetrance: s.penetrance.filter((_, j) => j !== i) })}>×</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <button className="btn btn-ghost text-xs" onClick={() => set({ penetrance: [...s.penetrance, { age: Math.min(120, (s.penetrance.at(-1)?.age ?? 40) + 10), risk: s.penetrance.at(-1)?.risk ?? 0.5 }] })}>+ Add age point</button>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label" htmlFor="pheno">Phenocopy rate %</label>
+                <input id="pheno" className="field tabular" type="number" min={0} max={50} step={0.5} value={+(s.phenocopy * 100).toFixed(2)} onChange={(e) => set({ phenocopy: Math.min(0.5, Math.max(0, Number(e.target.value) / 100)) })} />
+              </div>
+              {s.mode === "XLR" && (
+                <div>
+                  <label className="label" htmlFor="het">Carrier women affected %</label>
+                  <input id="het" className="field tabular" type="number" min={0} max={100} value={Math.round(s.hetFemalePenetrance * 100)} onChange={(e) => set({ hetFemalePenetrance: Math.min(1, Math.max(0, Number(e.target.value) / 100)) })} />
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </fieldset>
+    </section>
+  );
+}
