@@ -117,6 +117,7 @@ export function PedigreeChart({
             role={onSelect ? "button" : undefined}
             tabIndex={onSelect ? 0 : undefined}
             aria-label={aria}
+            data-proband={p.id === ped.probandId ? "" : undefined}
             aria-pressed={onSelect ? isSel : undefined}
             onClick={() => onSelect?.(p.id)}
             onKeyDown={(e) => {

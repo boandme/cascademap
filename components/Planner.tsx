@@ -65,6 +65,15 @@ export function Planner({ initialExample }: { initialExample?: string }) {
     };
   }, [ped]);
 
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    const target = el?.querySelector("[data-proband]");
+    if (!el || !target || el.scrollWidth <= el.clientWidth) return;
+    const a = el.getBoundingClientRect();
+    const b = target.getBoundingClientRect();
+    el.scrollLeft += b.left - a.left - a.width / 2 + b.width / 2;
+  }, [ped.probandId, exampleKey]);
   const top = result?.ranking[0];
   useEffect(() => setHighlight(top?.id ?? null), [top?.id]);
 
@@ -142,7 +151,8 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               {loading ? "Calculating…" : result ? `Exact inference over ${ped.people.length} people · ${result.ms} ms` : ""}
             </span>
           </div>
-          <div className="overflow-x-auto px-2 py-3">
+          <p className="px-4 pt-2 text-xs text-muted sm:hidden">Swipe sideways to see the whole family.</p>
+          <div ref={scroller} className="overflow-x-auto px-2 py-3">
             <div className="mx-auto w-max">
               <PedigreeChart ped={ped} results={resMap} labels={labels} selected={selected} onSelect={setSelected} highlight={highlight} />
             </div>
@@ -418,7 +428,7 @@ function TestNext({
   onShow: (id: string) => void;
 }) {
   if (!result) return <div className="card p-5 text-sm text-muted">Working out who to test next…</div>;
-  const list = result.ranking.slice(0, 3);
+  const list = result.ranking.filter((r) => r.infoGain >= 0.01).slice(0, 3);
   const max = Math.max(...result.ranking.map((r) => r.infoGain), 1e-9);
   return (
     <section className="card p-5" aria-labelledby="next-h">
@@ -427,11 +437,11 @@ function TestNext({
         Ranked by how much each person&apos;s result would reduce uncertainty across the whole living family.
       </p>
       {list.length === 0 ? (
-        <p className="mt-3 text-sm">Every living person in the tree has a result. Nothing left to rank.</p>
+        <p className="mt-3 text-sm">No untested living relative&apos;s result would change the family&apos;s picture much. Add relatives or results to see a ranking.</p>
       ) : (
         <ol className="mt-4 space-y-4">
           {list.map((r, i) => {
-            const best = Math.max(...r.outcomes.map((o) => o.settles.length));
+            const best = Math.max(0, ...r.outcomes.filter((o) => o.probability >= 0.01).map((o) => o.settles.length));
             return (
               <li key={r.id} className="rounded-lg border border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">

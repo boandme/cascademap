@@ -18,7 +18,7 @@ export default function Learn() {
         </p>
       </header>
 
-      <section className="card grid gap-8 p-6 md:grid-cols-2" aria-labelledby="k-h">
+      <section className="card grid gap-8 p-6 md:grid-cols-2 md:items-start" aria-labelledby="k-h">
         <div>
           <h2 id="k-h" className="text-xl font-semibold">1. Kennedy disease (X-linked)</h2>
           <p className="mt-2 text-muted">
@@ -35,7 +35,7 @@ export default function Learn() {
         <SonsExplorer />
       </section>
 
-      <section className="card grid gap-8 p-6 md:grid-cols-2" aria-labelledby="cf-h">
+      <section className="card grid gap-8 p-6 md:grid-cols-2 md:items-start" aria-labelledby="cf-h">
         <div>
           <h2 id="cf-h" className="text-xl font-semibold">2. Cystic fibrosis (autosomal recessive)</h2>
           <p className="mt-2 text-muted">
@@ -61,7 +61,7 @@ export default function Learn() {
         />
       </section>
 
-      <section className="card grid gap-8 p-6 md:grid-cols-2" aria-labelledby="dmd-h">
+      <section className="card grid gap-8 p-6 md:grid-cols-2 md:items-start" aria-labelledby="dmd-h">
         <div>
           <h2 id="dmd-h" className="text-xl font-semibold">3. Duchenne muscular dystrophy (an imperfect test)</h2>
           <p className="mt-2 text-muted">

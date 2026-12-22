@@ -24,7 +24,7 @@ export function SonsExplorer() {
         caption="Bayesian table"
         rows={[
           { label: "Prior", carrier: "1/2", non: "1/2" },
-          { label: `Conditional (${n} unaffected son${n === 1 ? "" : "s"})`, carrier: n === 0 ? "1" : `(1/2)^${n} = ${frac(1, cond)}`, non: "≈ 1" },
+          { label: `Conditional (${n} unaffected son${n === 1 ? "" : "s"})`, carrier: n === 0 ? "1" : `(1/2)${"⁰¹²³⁴⁵⁶"[n]} = ${frac(1, cond)}`, non: "≈ 1" },
           { label: "Joint", carrier: frac(1, 2 * cond), non: "1/2" },
           { label: "Posterior", carrier: frac(1, 1 + cond), non: frac(cond, 1 + cond) },
         ]}
