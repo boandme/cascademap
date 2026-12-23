@@ -1,6 +1,6 @@
 # CascadeMap
 
-**Live site: https://boandme.github.io/genomex-project/**
+**Live site: https://boandme.github.io/cascademap/**
 
 Draw a family tree, enter the genetic test results you know, and CascadeMap computes each relative's exact chance of carrying the
 family variant, ranks whose test would reduce the family's uncertainty most, and writes a plain-language letter for each relative.

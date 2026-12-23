@@ -86,5 +86,5 @@ No genetic datasets are used. All example families are invented, and no real per
 Next.js, React, TypeScript, Tailwind CSS, Node.js, SVG, Vitest, Playwright, GitHub Pages
 
 # Links
-- GitHub: https://github.com/boandme/genomex-project
-- Website: https://boandme.github.io/genomex-project/
+- GitHub: https://github.com/boandme/cascademap
+- Website: https://boandme.github.io/cascademap/
