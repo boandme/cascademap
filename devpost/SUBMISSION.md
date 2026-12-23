@@ -30,9 +30,9 @@ There is also a **Learn** page with interactive Bayesian tables for the worked e
 - **Bayes over a pedigree.** The posterior for each person is the sum of the joint probability over all other people's genotypes, which is exactly the prior × conditional → joint → posterior reasoning counsellors do by hand, extended to everyone in the family at once.
 
 ## How we built it
-I built it as a Next.js (App Router, TypeScript) site with Tailwind CSS. The calculations run in two server API routes, `/api/infer` and `/api/letter`. Nothing is stored on the server and there are no external services or keys. A family can be saved to and reopened from a local JSON file.
+I built it as a Next.js (App Router, TypeScript) site with Tailwind CSS. The calculations live in two API route handlers, `/api/infer` and `/api/letter`. The live site is a static build on GitHub Pages that runs them in the browser, so family data never leaves the device. There are no external services or keys. A family can be saved to and reopened from a local JSON file.
 
-The core is a small exact-inference engine I wrote from scratch:
+The core is a small exact-inference engine written from scratch:
 1. The family tree becomes a factor graph: one prior factor per founder, one transmission factor P(child | father, mother) per child, and evidence likelihoods multiplied in.
 2. Marginals are computed by **variable elimination**. It repeatedly picks the person whose elimination makes the smallest table, multiplies the factors that mention them, and sums them out. Pedigrees are nearly trees, so the tables stay tiny. Loops, such as cousins having children together, are still handled exactly.
 3. The **test-next ranking** is IG(c) = H(family) − Σᵣ P(r)·H(family | c tests r), where H is the sum of Shannon entropies of every living person's genotype distribution. For the 16-person example family the whole update, including the ranking (about 15 candidates × 2 outcomes × 16 marginals), takes tens of milliseconds.
@@ -83,8 +83,8 @@ CascadeMap is an educational prototype. It is not genetic counselling, medical a
 No genetic datasets are used. All example families are invented, and no real person's data is involved.
 
 # Built with
-Next.js, React, TypeScript, Tailwind CSS, Node.js, SVG, Vitest, Playwright, Vercel
+Next.js, React, TypeScript, Tailwind CSS, Node.js, SVG, Vitest, Playwright, GitHub Pages
 
 # Links
 - GitHub: https://github.com/boandme/genomex-project
-- Website: PENDING_DEPLOY
+- Website: https://boandme.github.io/genomex-project/

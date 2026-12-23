@@ -51,7 +51,7 @@ export default function Method() {
         ranking repeats it for every candidate and result), so the engine uses
         variable elimination: it multiplies the factors that mention one person, sums that person out, and repeats, choosing at each
         step the person whose elimination creates the smallest table. Family trees are close to trees, so the tables stay tiny and a
-        full update with the ranking takes milliseconds on the server. Loops (for example cousins who have children together) are
+        full update with the ranking takes milliseconds. Loops (for example cousins who have children together) are
         handled exactly too, because elimination works on any graph.
       </p>
       <p className="mt-3">

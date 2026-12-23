@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PedigreeChart, Legend } from "./PedigreeChart";
 import { EXAMPLES, defaultSettings, getExample } from "@/lib/examples";
@@ -42,7 +43,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/infer", {
+        const res = await apiFetch("/api/infer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(ped),
@@ -146,7 +147,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
                 if (!f) return;
                 try {
                   const parsed = JSON.parse(await f.text());
-                  const res = await fetch("/api/infer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
+                  const res = await apiFetch("/api/infer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
                   const data = await res.json();
                   if (res.status === 400) { setNotice(`That file isn't a CascadeMap family: ${data.error}`); return; }
                   setExampleKey("file");
@@ -280,7 +281,7 @@ function PersonEditor({
   async function writeLetter() {
     setLetterErr(null);
     setCopied(false);
-    const res = await fetch("/api/letter", {
+    const res = await apiFetch("/api/letter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pedigree: ped, personId: person.id, from }),
