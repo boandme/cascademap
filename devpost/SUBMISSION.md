@@ -20,6 +20,8 @@ CascadeMap is a website with three parts.
 
 **Test next.** For every living, untested relative, CascadeMap simulates each possible test result, re-runs the full calculation, and measures how much the family's total uncertainty would drop on average (expected information gain, in bits). The top three are explained in plain words, for example: "Mother: Negative (50%): Father becomes a near-certain carrier; Maternal aunt and both cousins cleared. Positive (50%): Father and Paternal uncle cleared; 3 relatives rise." It is a ranking of information, not an instruction to test anyone, and it notes that predictive testing of children for adult-onset conditions is usually deferred.
 
+**Who to contact, in order.** The ranking becomes a three-step plan. Step 1 is the adult whose test tells the family the most (both parents, when they tie). Step 2 is everyone whose own chance does not depend on that result, so there is no reason to wait (in the example, the brother, sister and daughter at 50%). Step 3 is everyone whose chance swings with it, shown as a range: the maternal aunt sits between 0.1% and 50% until a parent is tested. Relatives below 1% are left out, and anyone under 18 is flagged with the ASHG advice to defer predictive testing for adult-onset conditions.
+
 **Letters.** For any relative, one click writes a calm, plain-language letter: what was found, that person's estimated chance (as a percentage and as "about 1 in N"), that it is an estimate and not a test result, why it matters for this inheritance pattern, how their result would help others, and a suggestion to talk to a doctor or genetic counsellor. It can be copied or printed. Partners who married into the family get a different letter, because their own chance is just the population rate.
 
 There is also a **Learn** page with interactive Bayesian tables for the worked examples in Ogino and Wilson's review (Kennedy disease, cystic fibrosis, Duchenne muscular dystrophy), and a **Method** page with the full model.
@@ -39,7 +41,7 @@ The core is a small exact-inference engine written from scratch:
 4. Relationship names are computed from the closest common ancestor (generations up from the proband, generations down to the relative, maternal or paternal side, half or full).
 5. The tree is drawn with standard pedigree symbols in SVG. The layout assigns generations, groups partners into units, orders each generation by the positions of parents and children, and places people with an isotonic-regression step so siblings centre under their parents without overlapping.
 
-The project has 26 automated tests (Vitest). They check it against the published worked examples (Kennedy disease 1/9; CF sibling 2/3, and 1/6 after a negative 90%-detection panel) and against hand-derived Mendelian cases (parents, siblings and children 1/2, aunts 1/4, first cousins 1/8; daughters of an affected man obligate carriers under X-linked inheritance). They also cover impossible-evidence detection, information-gain properties, the tree editor, relationship labels and the letters.
+The project has 32 automated tests (Vitest). They check it against the published worked examples (Kennedy disease 1/9; CF sibling 2/3, and 1/6 after a negative 90%-detection panel) and against hand-derived Mendelian cases (parents, siblings and children 1/2, aunts 1/4, first cousins 1/8; daughters of an affected man obligate carriers under X-linked inheritance). They also cover impossible-evidence detection, information-gain properties, the tree editor, relationship labels, the contact plan and the letters.
 
 ## Challenges we ran into
 - **Matching the textbook, then disagreeing with it on purpose.** My first CF test failed: the engine said 17.2%, not the textbook's 1/6. The engine was right. The textbook treats the parents of an affected child as exactly heterozygous, while the full model with a realistic allele frequency (q = 0.02) allows a small chance that a parent carries two copies. With a very rare allele the engine converges to 1/6. Now the test suite checks both, and the Learn page explains the difference.
@@ -79,6 +81,7 @@ CascadeMap is an educational prototype. It is not genetic counselling, medical a
 1. Centers for Disease Control and Prevention. About Cascade Testing. https://www.cdc.gov/cascade-testing/about/index.html
 2. Caswell-Jin JL, Zimmer AD, Stedden W, Kingham KE, Zhou AY, Kurian AW. Cascade genetic testing of relatives for hereditary cancer risk: results of an online initiative. J Natl Cancer Inst. 2018;111(1):95–98. https://pmc.ncbi.nlm.nih.gov/articles/PMC6335111
 3. Ogino S, Wilson RB. Bayesian analysis and risk assessment in genetic counseling and testing. J Mol Diagn. 2004;6(1):1–9. https://pmc.ncbi.nlm.nih.gov/articles/PMC1867463
+4. Botkin JR, Belmont JW, Berg JS, et al. Points to consider: ethical, legal, and psychosocial implications of genetic testing in children and adolescents. Am J Hum Genet. 2015;97(1):6–21. https://pmc.ncbi.nlm.nih.gov/articles/PMC4570999
 
 No genetic datasets are used. All example families are invented, and no real person's data is involved.
 

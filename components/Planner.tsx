@@ -1,11 +1,13 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type React from "react";
 import { PedigreeChart, Legend } from "./PedigreeChart";
 import { EXAMPLES, defaultSettings, getExample } from "@/lib/examples";
 import { addChild, addParents, addPartner, addSibling, canRemove, removePerson, update } from "@/lib/edit";
 import { oneIn, pct } from "@/lib/format";
 import { relationshipLabels } from "@/lib/relationships";
+import { familyPlan, type PlanEntry } from "@/lib/plan";
 import type { InferenceError, InferenceResult, Mode, Pedigree, Person, Recommendation } from "@/lib/types";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -235,6 +237,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               </p>
             </div>
           )}
+          <FamilyPlanCard ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
           <TestNext ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
         </aside>
       </div>
@@ -453,6 +456,79 @@ function describeOutcome(o: Recommendation["outcomes"][number], name: (id: strin
   if (up.length) parts.push(`${up.length} relative${up.length > 1 ? "s" : ""} rise${up.length > 1 ? "" : "s"} (e.g. ${name(up[0].id)} ${pct(up[0].before)} → ${pct(up[0].after)})`);
   if (down.length) parts.push(`${down.length} fall${down.length > 1 ? "" : "s"} (e.g. ${name(down[0].id)} ${pct(down[0].before)} → ${pct(down[0].after)})`);
   return parts.length ? parts.join("; ") : "little change for anyone else";
+}
+
+function FamilyPlanCard({
+  ped,
+  result,
+  name,
+  onShow,
+}: {
+  ped: Pedigree;
+  result: InferenceResult | null;
+  name: (id: string) => string;
+  onShow: (id: string) => void;
+}) {
+  const plan = useMemo(() => (result ? familyPlan(ped, result) : null), [ped, result]);
+  if (!plan || (plan.first.length === 0 && plan.now.length === 0 && plan.wait.length === 0)) return null;
+  const who = (e: PlanEntry, extra?: string) => (
+    <button key={e.id} type="button" onClick={() => onShow(e.id)} className="rounded-full border border-line bg-white px-2.5 py-1 text-left text-sm hover:border-brand">
+      <span className="font-medium">{name(e.id)}</span>{" "}
+      <span className="tabular text-muted">{extra ?? (e.obligate ? ">99.9%" : pct(e.carrier))}</span>
+      {e.minor && <span className="ml-1 text-xs text-warn">under 18</span>}
+    </button>
+  );
+  const topRank = result?.ranking.find((r) => r.id === plan.first[0]?.id);
+  const settles = topRank ? Math.max(0, ...topRank.outcomes.filter((o) => o.probability >= 0.01).map((o) => o.settles.length)) : 0;
+  const steps: { title: string; why: string; people: React.ReactNode[] }[] = [];
+  if (plan.first.length)
+    steps.push({
+      title: plan.first.length > 1 ? `Test one of these first` : "Test first",
+      why: settles > 0 ? `Their result could settle ${settles} other relative${settles > 1 ? "s" : ""}, so it decides who else needs a test.` : "Their result tells the rest of the family the most.",
+      people: plan.first.map((e) => who(e)),
+    });
+  if (plan.now.length)
+    steps.push({
+      title: "Tell now",
+      why: "Their chance does not depend on the first result, so there is no reason to wait.",
+      people: plan.now.map((e) => who(e)),
+    });
+  if (plan.wait.length)
+    steps.push({
+      title: "Tell once the first result is in",
+      why: "Their chance swings with that result: it could fall to almost nothing or rise.",
+      people: plan.wait.map((e) => who(e, `${pct(e.range[0])} to ${pct(e.range[1])}`)),
+    });
+  const minors = [...plan.now, ...plan.wait].some((e) => e.minor);
+  return (
+    <section aria-labelledby="plan-h" className="card p-5">
+      <h2 id="plan-h" className="text-lg font-semibold">Who to contact, in order</h2>
+      <p className="mt-0.5 text-sm text-muted">From the same calculation as the tree. Click a name to see them or write their letter.</p>
+      <ol className="mt-4 space-y-4">
+        {steps.map((st, i) => (
+          <li key={st.title} className="flex gap-3">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
+            <div>
+              <p className="font-semibold">{st.title}</p>
+              <p className="text-sm text-muted">{st.why}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">{st.people}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {plan.lowCount > 0 && (
+        <p className="mt-3 text-xs text-muted">
+          {plan.lowCount} living relative{plan.lowCount > 1 ? "s are" : " is"} at or near the population rate (below 1%) and {plan.lowCount > 1 ? "are" : "is"} not listed.
+        </p>
+      )}
+      {minors && (
+        <p className="mt-2 text-xs text-muted">
+          Under 18: for adult-onset conditions, ASHG advises deferring predictive testing until adulthood unless there is a
+          clinical step that applies in childhood. A genetic counsellor can advise.
+        </p>
+      )}
+    </section>
+  );
 }
 
 function TestNext({
