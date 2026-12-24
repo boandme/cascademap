@@ -72,7 +72,13 @@ export default function Method() {
       </p>
       <p className="mt-3">
         The ranking is a statement about information, not a recommendation to test anyone. Whether to test is the relative&apos;s choice;
-        testing children for adult-onset conditions is usually deferred.
+        testing children for adult-onset conditions is usually deferred (ASHG, Botkin et al. 2015).
+      </p>
+      <p className="mt-3">
+        <strong>Who to contact, in order.</strong> Step 1 is the top-ranked adult (relatives within 0.05 bits of the top are offered
+        together, such as both parents). Step 2 is every other living, untested relative at 1% or more whose carrier chance moves by less
+        than 10 points under every likely result of step 1, so there is no reason to wait. Step 3 is everyone whose chance does move, shown
+        as the range it could land in.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold">4. Validation</h2>
@@ -108,6 +114,11 @@ export default function Method() {
         <li>
           Centers for Disease Control and Prevention. Cascade testing.{" "}
           <a className="text-brand underline" href="https://www.cdc.gov/cascade-testing/about/index.html">cdc.gov/cascade-testing</a>
+        </li>
+        <li>
+          Botkin JR, Belmont JW, Berg JS, et al. Points to consider: ethical, legal, and psychosocial implications of genetic testing in
+          children and adolescents. <i>Am J Hum Genet</i> 2015;97(1):6–21.{" "}
+          <a className="text-brand underline" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4570999">PMC4570999</a>
         </li>
       </ol>
     </article>
