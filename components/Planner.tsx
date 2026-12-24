@@ -137,7 +137,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
           }}>
             Save file
           </button>
-          <label className="btn btn-ghost cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#f2a900]">
+          <label className="btn btn-ghost relative cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#f2a900]">
             Open file
             <input
               type="file"
