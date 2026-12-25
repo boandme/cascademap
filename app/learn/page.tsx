@@ -9,7 +9,6 @@ export default function Learn() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 space-y-10">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wider text-teal">Teaching mode</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Bayesian risk, one table at a time</h1>
         <p className="mt-3 max-w-3xl text-lg text-muted">
           Genetic counsellors combine what inheritance predicts (the prior) with what has been observed (the conditional) to get an

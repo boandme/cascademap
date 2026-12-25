@@ -7,7 +7,7 @@ import { EXAMPLES, defaultSettings, getExample } from "@/lib/examples";
 import { addChild, addParents, addPartner, addSibling, canRemove, removePerson, update } from "@/lib/edit";
 import { oneIn, pct } from "@/lib/format";
 import { relationshipLabels } from "@/lib/relationships";
-import { familyPlan, type PlanEntry } from "@/lib/plan";
+import { familyPlan, nextStep, type PlanEntry } from "@/lib/plan";
 import type { InferenceError, InferenceResult, Mode, Pedigree, Person, Recommendation } from "@/lib/types";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -109,14 +109,26 @@ export function Planner({ initialExample }: { initialExample?: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <PrintHeader ped={ped} />
+      <div className="no-print flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Family planner</h1>
           <p className="mt-1 max-w-2xl text-muted">
             Click anyone in the tree to edit them or add relatives. Every number updates as you go.
           </p>
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>button]:shrink-0" role="group" aria-label="Example families">
+        <div className="flex w-full flex-col gap-3">
+        <div className="sm:hidden">
+          <label className="label" htmlFor="ex-select">Example family</label>
+          <select id="ex-select" className="field" value={EXAMPLES.some((e) => e.key === exampleKey) ? exampleKey : ""} onChange={(e) => e.target.value && loadExample(e.target.value)}>
+            {!EXAMPLES.some((e) => e.key === exampleKey) && <option value="">Your own family</option>}
+            {EXAMPLES.map((e) => (
+              <option key={e.key} value={e.key}>{e.title}</option>
+            ))}
+          </select>
+        </div>
+        <div className="hidden items-center gap-2 sm:flex sm:flex-wrap" role="group" aria-labelledby="ex-label">
+          <span id="ex-label" className="pr-1 font-semibold">Example family</span>
           {EXAMPLES.map((e) => (
             <button
               key={e.key}
@@ -127,6 +139,8 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               {e.title}
             </button>
           ))}
+        </div>
+        <div className="relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>*]:shrink-0" role="group" aria-label="Your family">
           <button className="btn btn-ghost" onClick={() => {
             const blob = new Blob([JSON.stringify(ped, null, 2)], { type: "application/json" });
             const a = document.createElement("a");
@@ -137,7 +151,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
           }}>
             Save file
           </button>
-          <label className="btn btn-ghost relative cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#f2a900]">
+          <label className="btn btn-ghost relative cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#e09a00]">
             Open file
             <input
               type="file"
@@ -163,6 +177,9 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               }}
             />
           </label>
+          <button className="btn btn-ghost" onClick={() => window.print()} disabled={!result}>
+            Print summary
+          </button>
           <button
             className={`btn ${exampleKey === "blank" ? "btn-primary" : "btn-ghost"}`}
             onClick={() => {
@@ -175,25 +192,26 @@ export function Planner({ initialExample }: { initialExample?: string }) {
             Start from scratch
           </button>
         </div>
+        </div>
       </div>
 
       {exampleKey !== "blank" && exampleKey !== "file" && (
-        <p className="rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand-dark">{getExample(exampleKey).blurb} (Fictional family.)</p>
+        <p className="no-print border-y border-line bg-white px-4 py-3 text-base text-brand-dark">{getExample(exampleKey).blurb} (Fictional family.)</p>
       )}
 
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-        <section className="card lg:col-span-8 overflow-hidden lg:sticky lg:top-20" aria-labelledby="tree-h">
+        <section className="card lg:col-span-8 overflow-hidden lg:sticky lg:top-4" aria-labelledby="tree-h">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 id="tree-h" className="font-semibold">
               {ped.settings.condition?.trim() || "Family tree"}
-              <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted">{MODE_NAMES[ped.settings.mode]}</span>
+              <span className="ml-2 font-sans text-sm font-normal text-muted">{MODE_NAMES[ped.settings.mode]}</span>
             </h2>
-            <span className="text-xs text-muted tabular" aria-live="polite">
+            <span className="text-sm text-muted tabular" aria-live="polite">
               {loading ? "Calculating…" : result ? `Exact inference over ${ped.people.length} people · ${result.ms} ms` : ""}
             </span>
           </div>
-          <p className="px-4 pt-2 text-xs text-muted sm:hidden">Swipe sideways to see the whole family.</p>
-          <div ref={scroller} className="overflow-x-auto px-2 py-3">
+          <p className="no-print px-4 pt-2 text-sm text-muted sm:hidden">Swipe sideways to see the whole family.</p>
+          <div ref={scroller} className="print-tree overflow-x-auto px-2 py-3">
             <div className="mx-auto w-max">
               <PedigreeChart ped={ped} results={resMap} labels={labels} selected={selected} onSelect={setSelected} highlight={highlight} />
             </div>
@@ -229,7 +247,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               onClose={() => setSelected(null)}
             />
           ) : (
-            <div className="card p-5 text-sm text-muted">
+            <div className="no-print card p-5 text-muted">
               <h2 className="text-base font-semibold text-ink">Select a person</h2>
               <p className="mt-1">
                 Click or tab to any symbol in the tree to enter their test result, age or status, add their parents, siblings,
@@ -238,13 +256,16 @@ export function Planner({ initialExample }: { initialExample?: string }) {
             </div>
           )}
           <FamilyPlanCard ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
-          <TestNext ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
+          <div className="no-print">
+            <TestNext ped={ped} result={result} name={name} onShow={(id) => { setHighlight(id); setSelected(id); }} />
+          </div>
         </aside>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
         <EveryoneTable ped={ped} result={result} name={name} onSelect={setSelected} />
-        <SettingsPanel ped={ped} onChange={setPed} />
+        <div className="no-print lg:col-span-5"><SettingsPanel ped={ped} onChange={setPed} /></div>
+        <Assumptions ped={ped} />
       </div>
     </div>
   );
@@ -298,7 +319,7 @@ function PersonEditor({
 
   const id = (s: string) => `${person.id}-${s}`;
   return (
-    <section className="card p-5 space-y-4" aria-labelledby={id("h")}>
+    <section className="no-print card p-5 space-y-4" aria-labelledby={id("h")}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id={id("h")} className="text-lg font-semibold">{label}</h2>
@@ -310,17 +331,17 @@ function PersonEditor({
             </p>
           )}
           {result && mode !== "AD" && (
-            <p className="text-xs text-muted tabular mt-0.5">
+            <p className="text-sm text-muted tabular mt-0.5">
               {mode === "XLR" && person.sex === "M"
                 ? `No copy ${pct(result.genotype[0])} · hemizygous ${pct(result.genotype[1])}`
                 : `0 copies ${pct(result.genotype[0])} · 1 copy ${pct(result.genotype[1])} · 2 copies ${pct(result.genotype[2])}`}
             </p>
           )}
           {rank > 0 && rec && (
-            <p className="mt-1 text-xs font-medium text-teal">#{rank} most informative test in the family ({rec.infoGain.toFixed(2)} bits)</p>
+            <p className="mt-1 text-sm font-medium text-teal">#{rank} most informative test in the family ({rec.infoGain.toFixed(2)} bits)</p>
           )}
         </div>
-        <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={onClose} aria-label="Close editor">
+        <button className="btn btn-ghost !px-2 !py-1 text-sm" onClick={onClose} aria-label="Close editor">
           Close
         </button>
       </div>
@@ -340,7 +361,7 @@ function PersonEditor({
               </label>
             ))}
           </div>
-          {hasChildren && <p className="mt-1 text-xs text-muted">Fixed: this person has children in the tree.</p>}
+          {hasChildren && <p className="mt-1 text-sm text-muted">Fixed: this person has children in the tree.</p>}
         </fieldset>
         <div>
           <label className="label" htmlFor={id("age")}>Age</label>
@@ -385,7 +406,7 @@ function PersonEditor({
           Deceased (can't be tested; still counts in the tree)
         </label>
         {!ped.settings.usePhenotype && person.status !== "unknown" && (
-          <p className="col-span-2 rounded-md bg-paper px-3 py-2 text-xs text-muted">
+          <p className="col-span-2 rounded-md bg-paper px-3 py-2 text-sm text-muted">
             Status is shown on the tree but not used in the maths. Turn on “Use affected / unaffected status” in Settings to include it.
           </p>
         )}
@@ -395,17 +416,17 @@ function PersonEditor({
         <h3 className="label">Add to the tree</h3>
         <div className="flex flex-wrap gap-2">
           {!person.fatherId && (
-            <button className="btn btn-ghost text-xs" onClick={() => onAction(addParents(ped, person.id))}>
+            <button className="btn btn-ghost text-sm" onClick={() => onAction(addParents(ped, person.id))}>
               + Parents
             </button>
           )}
-          <button className="btn btn-ghost text-xs" onClick={() => { const r = addSibling(ped, person.id, "F"); onAction(r, r.siblingId); }}>+ Sister</button>
-          <button className="btn btn-ghost text-xs" onClick={() => { const r = addSibling(ped, person.id, "M"); onAction(r, r.siblingId); }}>+ Brother</button>
-          <button className="btn btn-ghost text-xs" onClick={() => { const r = addChild(ped, person.id, "F"); onAction(r, r.childId); }}>+ Daughter</button>
-          <button className="btn btn-ghost text-xs" onClick={() => { const r = addChild(ped, person.id, "M"); onAction(r, r.childId); }}>+ Son</button>
-          <button className="btn btn-ghost text-xs" onClick={() => { const r = addPartner(ped, person.id); onAction(r, r.partnerId); }}>+ Partner</button>
+          <button className="btn btn-ghost text-sm" onClick={() => { const r = addSibling(ped, person.id, "F"); onAction(r, r.siblingId); }}>+ Sister</button>
+          <button className="btn btn-ghost text-sm" onClick={() => { const r = addSibling(ped, person.id, "M"); onAction(r, r.siblingId); }}>+ Brother</button>
+          <button className="btn btn-ghost text-sm" onClick={() => { const r = addChild(ped, person.id, "F"); onAction(r, r.childId); }}>+ Daughter</button>
+          <button className="btn btn-ghost text-sm" onClick={() => { const r = addChild(ped, person.id, "M"); onAction(r, r.childId); }}>+ Son</button>
+          <button className="btn btn-ghost text-sm" onClick={() => { const r = addPartner(ped, person.id); onAction(r, r.partnerId); }}>+ Partner</button>
           {canRemove(ped, person.id) && (
-            <button className="btn btn-ghost text-xs !text-alert" onClick={() => { onAction(removePerson(ped, person.id)); onClose(); }}>
+            <button className="btn btn-ghost text-sm !text-alert" onClick={() => { onAction(removePerson(ped, person.id)); onClose(); }}>
               Remove
             </button>
           )}
@@ -423,11 +444,11 @@ function PersonEditor({
           {letterErr && <p role="alert" className="text-sm text-alert">{letterErr}</p>}
           {letter && (
             <div ref={letterRef} tabIndex={-1} className="rounded-lg border border-line bg-paper p-4 outline-none">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Subject: {letter.subject}</p>
+              <p className="text-sm font-semibold text-ink">Subject: {letter.subject}</p>
               <div className="mt-2 whitespace-pre-wrap font-serif text-[15px] leading-relaxed">{letter.body}</div>
               <div className="no-print mt-3 flex gap-2">
                 <button
-                  className="btn btn-ghost text-xs"
+                  className="btn btn-ghost text-sm"
                   onClick={async () => {
                     await navigator.clipboard?.writeText(`${letter.subject}\n\n${letter.body}`);
                     setCopied(true);
@@ -435,7 +456,7 @@ function PersonEditor({
                 >
                   {copied ? "Copied" : "Copy text"}
                 </button>
-                <button className="btn btn-ghost text-xs" onClick={() => window.print()}>Print</button>
+                <button className="btn btn-ghost text-sm" onClick={() => window.print()}>Print</button>
               </div>
             </div>
           )}
@@ -472,10 +493,10 @@ function FamilyPlanCard({
   const plan = useMemo(() => (result ? familyPlan(ped, result) : null), [ped, result]);
   if (!plan || (plan.first.length === 0 && plan.now.length === 0 && plan.wait.length === 0)) return null;
   const who = (e: PlanEntry, extra?: string) => (
-    <button key={e.id} type="button" onClick={() => onShow(e.id)} className="rounded-full border border-line bg-white px-2.5 py-1 text-left text-sm hover:border-brand">
+    <button key={e.id} type="button" onClick={() => onShow(e.id)} className="min-h-10 rounded-sm border border-rule bg-white px-3 py-1.5 text-left text-sm hover:border-ink hover:bg-brand-soft">
       <span className="font-medium">{name(e.id)}</span>{" "}
       <span className="tabular text-muted">{extra ?? (e.obligate ? ">99.9%" : pct(e.carrier))}</span>
-      {e.minor && <span className="ml-1 text-xs text-warn">under 18</span>}
+      {e.minor && <span className="ml-1 text-sm text-warn">under 18</span>}
     </button>
   );
   const topRank = result?.ranking.find((r) => r.id === plan.first[0]?.id);
@@ -503,11 +524,11 @@ function FamilyPlanCard({
   return (
     <section aria-labelledby="plan-h" className="card p-5">
       <h2 id="plan-h" className="text-lg font-semibold">Who to contact, in order</h2>
-      <p className="mt-0.5 text-sm text-muted">From the same calculation as the tree. Click a name to see them or write their letter.</p>
+      <p className="no-print mt-0.5 text-sm text-muted">From the same calculation as the tree. Click a name to see them or write their letter.</p>
       <ol className="mt-4 space-y-4">
         {steps.map((st, i) => (
           <li key={st.title} className="flex gap-3">
-            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
             <div>
               <p className="font-semibold">{st.title}</p>
               <p className="text-sm text-muted">{st.why}</p>
@@ -517,12 +538,12 @@ function FamilyPlanCard({
         ))}
       </ol>
       {plan.lowCount > 0 && (
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-sm text-muted">
           {plan.lowCount} living relative{plan.lowCount > 1 ? "s are" : " is"} at or near the population rate (below 1%) and {plan.lowCount > 1 ? "are" : "is"} not listed.
         </p>
       )}
       {minors && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-sm text-muted">
           Under 18: for adult-onset conditions, ASHG advises deferring predictive testing until adulthood unless there is a
           clinical step that applies in childhood. A genetic counsellor can advise.
         </p>
@@ -563,17 +584,17 @@ function TestNext({
                   <button className="text-left font-semibold text-brand hover:underline" onClick={() => onShow(r.id)}>
                     {i + 1}. {name(r.id)}
                   </button>
-                  <span className="text-xs text-muted tabular">{r.infoGain.toFixed(2)} bits</span>
+                  <span className="text-sm text-muted tabular">{r.infoGain.toFixed(2)} bits</span>
                 </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-paper" aria-hidden="true">
-                  <div className="h-1.5 rounded-full bg-teal" style={{ width: `${(r.infoGain / max) * 100}%` }} />
+                <div className="mt-1.5 h-1.5 bg-paper" aria-hidden="true">
+                  <div className="h-1.5 bg-teal" style={{ width: `${(r.infoGain / max) * 100}%` }} />
                 </div>
                 {best > 0 && (
                   <p className="mt-2 text-sm">
                     Could settle the status of <strong>{best}</strong> other relative{best > 1 ? "s" : ""}.
                   </p>
                 )}
-                <ul className="mt-2 space-y-1.5 text-xs text-muted">
+                <ul className="mt-2 space-y-1.5 text-sm text-muted">
                   {r.outcomes.map((o) => (
                     <li key={o.copies}>
                       <span className="font-semibold text-ink">{o.label} ({pct(o.probability)}):</span> {describeOutcome(o, name)}
@@ -586,7 +607,7 @@ function TestNext({
         </ol>
       )}
       {ped.people.some((p) => p.age !== undefined && p.age < 18 && p.test === null) && ped.settings.mode === "AD" && (
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-sm text-muted">
           Children are ranked like anyone else in the maths, but predictive testing for adult-onset conditions is usually
           deferred until adulthood.
         </p>
@@ -610,17 +631,19 @@ function EveryoneTable({
     ? [...result.people].filter((r) => ped.people.some((p) => p.id === r.id)).sort((a, b) => b.carrier - a.carrier)
     : [];
   const byId = new Map(ped.people.map((p) => [p.id, p]));
+  const plan = result ? familyPlan(ped, result) : null;
   return (
     <section className="card lg:col-span-7 overflow-hidden" aria-labelledby="all-h">
       <h2 id="all-h" className="border-b border-line px-5 py-3 text-lg font-semibold">Everyone&apos;s chance</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Chance of carrying the family variant for each person</caption>
-          <thead className="bg-paper text-left text-xs uppercase tracking-wide text-muted">
+          <thead className="border-b border-rule text-left text-sm text-muted">
             <tr>
-              <th scope="col" className="px-5 py-2">Person</th>
+              <th scope="col" className="px-3 py-2 sm:px-5">Person</th>
               <th scope="col" className="px-3 py-2 text-right">Chance</th>
-              <th scope="col" className="px-3 py-2">What we know</th>
+              <th scope="col" className="hidden px-3 py-2 sm:table-cell">What we know</th>
+              <th scope="col" className="px-3 py-2">Next step</th>
             </tr>
           </thead>
           <tbody>
@@ -635,11 +658,16 @@ function EveryoneTable({
               ].filter(Boolean);
               return (
                 <tr key={r.id} className="border-t border-line">
-                  <td className="px-5 py-2">
-                    <button className="text-left hover:underline" onClick={() => onSelect(r.id)}>{name(r.id)}</button>
+                  <td className="px-3 py-2 align-top sm:px-5">
+                    <button className="text-left underline-offset-2 hover:underline" onClick={() => onSelect(r.id)}>{name(r.id)}</button>
+                    <span className="block text-sm text-muted sm:hidden">{known.join(", ") || "inherited risk only"}</span>
                   </td>
-                  <td className="px-3 py-2 text-right font-semibold tabular">{pct(r.carrier)}</td>
-                  <td className="px-3 py-2 text-muted">{known.join(", ") || "inherited risk only"}</td>
+                  <td className="px-3 py-2 text-right align-top tabular">
+                    <span className="font-semibold">{pct(r.carrier)}</span>
+                    {oneIn(r.carrier) && <span className="block whitespace-nowrap text-sm text-muted">{oneIn(r.carrier)}</span>}
+                  </td>
+                  <td className="hidden px-3 py-2 align-top text-muted sm:table-cell">{known.join(", ") || "inherited risk only"}</td>
+                  <td className="px-3 py-2 align-top">{plan ? nextStep(ped, plan, r.id).text : ""}</td>
                 </tr>
               );
             })}
@@ -655,7 +683,7 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
   const set = (patch: Partial<Pedigree["settings"]>) => onChange({ ...ped, settings: { ...s, ...patch } });
   const carrierFreq = s.mode === "XLR" ? s.alleleFreq : 2 * s.alleleFreq * (1 - s.alleleFreq);
   return (
-    <section className="card lg:col-span-5 p-5 space-y-4" aria-labelledby="set-h">
+    <section className="card p-5 space-y-4" aria-labelledby="set-h">
       <h2 id="set-h" className="text-lg font-semibold">Settings</h2>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 sm:col-span-1">
@@ -690,7 +718,7 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
         <div>
           <label className="label" htmlFor="q">Variant allele frequency</label>
           <input id="q" className="field tabular" type="number" step="0.0001" min={0.0000001} max={0.5} value={s.alleleFreq} onChange={(e) => set({ alleleFreq: Math.min(0.5, Math.max(1e-7, Number(e.target.value) || 1e-7)) })} />
-          <p className="mt-1 text-xs text-muted">≈ 1 in {Math.round(1 / carrierFreq).toLocaleString("en-US")} {s.mode === "XLR" ? "X chromosomes" : "people carry it"}</p>
+          <p className="mt-1 text-sm text-muted">≈ 1 in {Math.round(1 / carrierFreq).toLocaleString("en-US")} {s.mode === "XLR" ? "X chromosomes" : "people carry it"}</p>
         </div>
         <div>
           <label className="label" htmlFor="sens">Test detects variant</label>
@@ -698,12 +726,12 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
             <input id="sens" className="field tabular" type="number" min={50} max={100} step={1} value={Math.round(s.testSensitivity * 100)} onChange={(e) => set({ testSensitivity: Math.min(1, Math.max(0.5, Number(e.target.value) / 100)) })} />
             <span className="text-sm text-muted">%</span>
           </div>
-          <p className="mt-1 text-xs text-muted">100% for a targeted test of a known family variant</p>
+          <p className="mt-1 text-sm text-muted">100% for a targeted test of a known family variant</p>
         </div>
         <div className="col-span-2">
           <label className="label" htmlFor="mu">New-variant rate per transmission</label>
           <input id="mu" className="field tabular" type="number" min={0} max={0.01} step={0.0001} value={s.mutationRate} onChange={(e) => set({ mutationRate: Math.min(0.01, Math.max(0, Number(e.target.value) || 0)) })} />
-          <p className="mt-1 text-xs text-muted">0 assumes every carrier inherited the variant. Raise it to allow for a new (de novo) variant.</p>
+          <p className="mt-1 text-sm text-muted">0 assumes every carrier inherited the variant. Raise it to allow for a new (de novo) variant.</p>
         </div>
       </div>
       <fieldset className="rounded-lg border border-line p-3 space-y-3">
@@ -713,14 +741,14 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
             Use affected / unaffected status
           </label>
         </legend>
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           Off by default for adult-onset dominant conditions, where penetrance is incomplete and varies by gene. These values are
           editable assumptions, not gene-specific estimates.
         </p>
         {s.usePhenotype && (
           <>
             <table className="w-full text-sm">
-              <caption className="text-left text-xs font-semibold text-muted pb-1">Chance a person with the at-risk genotype is affected by age</caption>
+              <caption className="text-left text-sm font-semibold text-muted pb-1">Chance a person with the at-risk genotype is affected by age</caption>
               <thead className="sr-only"><tr><th>Age</th><th>Cumulative risk %</th><th>Remove</th></tr></thead>
               <tbody>
                 {s.penetrance.map((pt, i) => (
@@ -733,15 +761,15 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
                       <label className="sr-only" htmlFor={`pr${i}`}>Risk percent, point {i + 1}</label>
                       <input id={`pr${i}`} className="field tabular" type="number" min={0} max={100} value={Math.round(pt.risk * 100)} onChange={(e) => set({ penetrance: s.penetrance.map((q, j) => (j === i ? { ...q, risk: Math.min(1, Math.max(0, Number(e.target.value) / 100)) } : q)) })} />
                     </td>
-                    <td className="py-0.5 text-xs text-muted">%</td>
+                    <td className="py-0.5 text-sm text-muted">%</td>
                     <td>
-                      <button className="btn btn-ghost !px-2 !py-1 text-xs" aria-label={`Remove point ${i + 1}`} disabled={s.penetrance.length <= 1} onClick={() => set({ penetrance: s.penetrance.filter((_, j) => j !== i) })}>×</button>
+                      <button className="btn btn-ghost !px-2 !py-1 text-sm" aria-label={`Remove point ${i + 1}`} disabled={s.penetrance.length <= 1} onClick={() => set({ penetrance: s.penetrance.filter((_, j) => j !== i) })}>×</button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <button className="btn btn-ghost text-xs" onClick={() => set({ penetrance: [...s.penetrance, { age: Math.min(120, (s.penetrance.at(-1)?.age ?? 40) + 10), risk: s.penetrance.at(-1)?.risk ?? 0.5 }] })}>+ Add age point</button>
+            <button className="btn btn-ghost text-sm" onClick={() => set({ penetrance: [...s.penetrance, { age: Math.min(120, (s.penetrance.at(-1)?.age ?? 40) + 10), risk: s.penetrance.at(-1)?.risk ?? 0.5 }] })}>+ Add age point</button>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label" htmlFor="pheno">Phenocopy rate %</label>
@@ -757,6 +785,39 @@ function SettingsPanel({ ped, onChange }: { ped: Pedigree; onChange: (p: Pedigre
           </>
         )}
       </fieldset>
+    </section>
+  );
+}
+
+function PrintHeader({ ped }: { ped: Pedigree }) {
+  const s = ped.settings;
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return (
+    <div className="print-only">
+      <h1 className="text-2xl">Family summary for a genetic counselling appointment</h1>
+      <p className="mt-1">
+        {[s.condition?.trim(), s.gene?.trim(), MODE_NAMES[s.mode]].filter(Boolean).join(" · ")} · prepared {today} with CascadeMap
+      </p>
+      <p className="mt-2 text-sm">
+        Each percentage is an estimate worked out from the family tree and the results entered. It is not a test result. Please
+        check the tree and the numbers with your doctor or genetic counsellor.
+      </p>
+    </div>
+  );
+}
+
+function Assumptions({ ped }: { ped: Pedigree }) {
+  const s = ped.settings;
+  return (
+    <section className="print-only lg:col-span-5" aria-label="Assumptions used">
+      <h2 className="text-lg">Assumptions used</h2>
+      <ul className="mt-1 list-disc pl-5 text-sm">
+        <li>Inheritance: {MODE_NAMES[s.mode]}</li>
+        <li>Variant allele frequency: {s.alleleFreq}</li>
+        <li>Test detects the family variant: {Math.round(s.testSensitivity * 100)}%</li>
+        <li>New-variant rate per transmission: {s.mutationRate ?? 0}</li>
+        <li>Affected or unaffected status {s.usePhenotype ? "is" : "is not"} used in the calculation</li>
+      </ul>
     </section>
   );
 }

@@ -52,3 +52,27 @@ describe("every example family", () => {
     }
   });
 });
+
+describe("nextStep", () => {
+  it("gives each person in the BRCA2 family a step that matches the plan", async () => {
+    const { nextStep } = await import("@/lib/plan");
+    const ped = getExample("hboc").pedigree;
+    const plan = run(ped);
+    expect(nextStep(ped, plan, "you").kind).toBe("proband");
+    expect(nextStep(ped, plan, "mom").kind).toBe("first");
+    expect(nextStep(ped, plan, "sis").kind).toBe("now");
+    expect(nextStep(ped, plan, "aunt").kind).toBe("wait");
+    expect(nextStep(ped, plan, "auntH").kind).toBe("low");
+    expect(nextStep(ped, plan, "mgm").kind).toBe("deceased");
+  });
+  it("marks tested relatives and flags minors in the words", async () => {
+    const { nextStep } = await import("@/lib/plan");
+    const ped = structuredClone(getExample("lynch").pedigree);
+    expect(nextStep(ped, run(ped), "mom")).toEqual({ kind: "tested", text: "Tested negative" });
+    const h = structuredClone(getExample("hboc").pedigree);
+    h.people.find((p) => p.id === "dau")!.age = 12;
+    const s = nextStep(h, run(h), "dau");
+    expect(s.kind).toBe("now");
+    expect(s.text).toMatch(/under 18/);
+  });
+});

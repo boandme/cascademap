@@ -24,7 +24,7 @@ export function HeroDemo() {
   const res = result.ok ? new Map(result.people.map((p) => [p.id, p])) : null;
   const labels = useMemo(() => relationshipLabels(ped), [ped]);
   return (
-    <div className="card p-4 shadow-sm">
+    <div className="card p-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Try a result">
         {STEPS.map((s, i) => (
           <button key={s.label} className={`btn text-xs ${step === i ? "btn-primary" : "btn-ghost"}`} aria-pressed={step === i} onClick={() => setStep(i)}>
@@ -35,7 +35,7 @@ export function HeroDemo() {
       <div className="mt-2">
         <PedigreeChart ped={ped} results={res} labels={labels} compact />
       </div>
-      <p className="text-xs text-muted" aria-live="polite">
+      <p className="mt-2 border-t border-line pt-3 text-ink" aria-live="polite">
         {step === 0 && "Before anyone else tests, each parent has a 50% chance of being the link."}
         {step === 1 && "A negative mother points to the father's side: he becomes an obligate carrier and her sister is cleared."}
         {step === 2 && "A positive mother clears the father's side and doubles her sister's chance."}

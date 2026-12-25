@@ -19,7 +19,7 @@ export function SonsExplorer() {
         <span>Unaffected sons</span>
         <span className="tabular text-lg font-semibold">{n}</span>
       </label>
-      <input id="sons" type="range" min={0} max={6} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-full accent-[#2c4fa3]" />
+      <input id="sons" type="range" min={0} max={6} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-full accent-[#14594b]" />
       <BayesTable
         caption="Bayesian table"
         rows={[

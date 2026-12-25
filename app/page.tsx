@@ -1,107 +1,153 @@
 import Link from "next/link";
 import { HeroDemo } from "@/components/HeroDemo";
 
+const EXAMPLES = [
+  { key: "hboc", name: "BRCA2 family", what: "A woman has just tested positive. Nobody else has been tested. 16 people across four generations.", mode: "Autosomal dominant" },
+  { key: "lynch", name: "Lynch syndrome family", what: "He tested positive and his mother tested negative, so his father becomes an obligate carrier.", mode: "Autosomal dominant" },
+  { key: "kennedy", name: "Kennedy disease", what: "The textbook case: a sister of two affected brothers, with three unaffected sons. Her chance is 1 in 9.", mode: "X-linked recessive" },
+  { key: "cf", name: "Cystic fibrosis", what: "The sibling of an affected child, before and after a negative carrier panel.", mode: "Autosomal recessive" },
+];
+
 export default function Home() {
   return (
     <>
-      <section className="border-b border-line bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 lg:grid-cols-2 lg:items-center lg:py-16">
+      <section className="border-b border-rule bg-white">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-12 lg:grid-cols-[5fr_7fr] lg:items-start lg:py-16">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-teal">Cascade genetic testing planner</p>
-            <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-              One positive result. <span className="text-brand">A whole family to tell.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
-              Draw your family, enter the genetic results you already have, and CascadeMap works out every relative&apos;s
-              chance of carrying the family variant, ranks whose test would tell the family the most, and drafts a plain-language
-              letter for each person.
+            <h1 className="text-4xl leading-tight sm:text-5xl">One positive result. A whole family to tell.</h1>
+            <p className="mt-6 max-w-xl text-lg text-muted">
+              You have just learned you carry a variant for hereditary breast and ovarian cancer, Lynch syndrome or familial
+              hypercholesterolemia. Draw your family and CascadeMap works out each relative&apos;s chance of carrying it, who to
+              contact first, and a plain-language letter for each of them.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/planner" className="btn btn-primary !px-5 !py-3 text-base">Open the planner</Link>
-              <Link href="/learn" className="btn btn-ghost !px-5 !py-3 text-base">See the maths</Link>
+            <p className="mt-4 max-w-xl text-muted">
+              Made for the person holding the result, and for the genetic counsellor helping them plan who to tell.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-6">
+              <Link href="/planner" className="btn btn-primary !px-6 text-lg">Draw your family</Link>
+              <Link href="/method" className="link">How each number is worked out</Link>
             </div>
-            <p className="mt-4 text-sm text-muted">No sign-up. No names needed. Nothing is stored.</p>
+            <p className="mt-6 text-sm text-muted">No sign-up and no names needed. The family stays on this device.</p>
           </div>
           <HeroDemo />
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <h2 className="text-2xl font-semibold tracking-tight">Why this matters</h2>
-        <div className="mt-6 grid gap-5 md:grid-cols-3">
-          <figure className="card p-5">
-            <p className="text-4xl font-semibold text-brand tabular">47.5%</p>
-            <figcaption className="mt-2 text-sm text-muted">
-              of invited first-degree relatives were tested in an online hereditary cancer programme, even though testing cost them only
-              $50 out of pocket.
-            </figcaption>
-          </figure>
-          <figure className="card p-5">
-            <p className="text-4xl font-semibold text-brand tabular">12.0%</p>
-            <figcaption className="mt-2 text-sm text-muted">
-              of relatives who tested positive went on to invite more relatives. Beyond first-degree relatives, the cascade mostly stops.
-            </figcaption>
-          </figure>
-          <figure className="card p-5">
-            <p className="text-4xl font-semibold text-brand">On the patient</p>
-            <figcaption className="mt-2 text-sm text-muted">
-              Confidentiality rules keep clinicians from contacting relatives directly, so the job of informing the family falls
-              mainly on the person who got the result.
-            </figcaption>
-          </figure>
-        </div>
-        <p className="mt-3 text-xs text-muted">
-          Source: Caswell-Jin JL et al. Cascade genetic testing of relatives for hereditary cancer risk: results of an online
-          initiative. <i>J Natl Cancer Inst</i> 2018;111(1):95–98.{" "}
-          <a className="underline" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6335111">PMC6335111</a>
-        </p>
-      </section>
-
-      <section className="border-y border-line bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12">
-          <h2 className="text-2xl font-semibold tracking-tight">What CascadeMap does</h2>
-          <div className="mt-6 grid gap-5 md:grid-cols-3">
-            {[
-              {
-                t: "Exact chance for every relative",
-                d: "Bayesian inference over the whole pedigree, not a rule of thumb. Mendelian transmission, population priors and every known result are combined exactly, so an obligate carrier or a cleared branch shows up the moment the evidence implies it.",
-              },
-              {
-                t: "Whose test helps most",
-                d: "For each untested relative, CascadeMap simulates every possible result and measures how much it would reduce uncertainty across the family, then says in plain words who would be settled either way.",
-              },
-              {
-                t: "A letter for each person",
-                d: "One click writes a calm, plain-language letter with that relative's estimate, why it matters for this inheritance pattern, and a nudge to talk to a doctor or genetic counsellor.",
-              },
-            ].map((f) => (
-              <div key={f.t} className="rounded-xl border border-line p-5">
-                <h3 className="font-semibold">{f.t}</h3>
-                <p className="mt-2 text-sm text-muted">{f.d}</p>
-              </div>
-            ))}
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="why-h">
+        <div className="grid gap-8 lg:grid-cols-[5fr_7fr]">
+          <div>
+            <h2 id="why-h" className="text-2xl">Most relatives never hear about it</h2>
+            <p className="mt-4 text-muted">
+              Clinicians can&apos;t contact your relatives for you, because of confidentiality rules. So the person who just got the
+              result has to work out who is at risk, how likely each person is to carry it, and who to call first. In one programme
+              where testing cost relatives $50, most of the cascade stopped after the first step.
+            </p>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-            {["Autosomal dominant (e.g. BRCA, Lynch, FH)", "Autosomal recessive (e.g. CFTR carriers)", "X-linked recessive (e.g. Kennedy, Duchenne)", "Checked against published worked examples"].map((x) => (
-              <p key={x} className="rounded-lg bg-paper px-4 py-3 font-medium">{x}</p>
-            ))}
+          <div>
+            <table className="w-full border-y border-rule text-left">
+              <caption className="sr-only">Uptake of cascade testing in an online hereditary cancer programme</caption>
+              <tbody>
+                <tr className="border-b border-line">
+                  <th scope="row" className="py-4 pr-6 align-top font-normal">Invited first-degree relatives who were tested</th>
+                  <td className="py-4 text-right font-serif text-3xl font-semibold tabular text-brand">47.5%</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="py-4 pr-6 align-top font-normal">Relatives who tested positive and then invited anyone else</th>
+                  <td className="py-4 text-right font-serif text-3xl font-semibold tabular text-brand">12.0%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mt-3 text-sm text-muted">
+              Caswell-Jin JL et al. Cascade genetic testing of relatives for hereditary cancer risk: results of an online initiative.
+              J Natl Cancer Inst 2018;111(1):95-98.{" "}
+              <a className="link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6335111">PMC6335111</a>
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <div className="rounded-2xl bg-brand px-6 py-8 text-white sm:px-10">
-          <h2 className="text-2xl font-semibold">Try it with a fictional family</h2>
-          <p className="mt-2 max-w-2xl text-white/85">
-            Four example families are built in: a fresh positive BRCA2 result, a Lynch syndrome family with two results already in, and
-            the Kennedy disease and cystic fibrosis cases from a genetics textbook paper.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/planner?example=hboc" className="btn bg-white text-brand hover:bg-brand-soft">BRCA2 family</Link>
-            <Link href="/planner?example=lynch" className="btn bg-white text-brand hover:bg-brand-soft">Lynch family</Link>
-            <Link href="/planner?example=kennedy" className="btn bg-white text-brand hover:bg-brand-soft">Kennedy disease</Link>
-            <Link href="/planner?example=cf" className="btn bg-white text-brand hover:bg-brand-soft">Cystic fibrosis</Link>
+      <section className="border-y border-rule bg-white" aria-labelledby="get-h">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 lg:grid-cols-[5fr_7fr]">
+          <div>
+            <h2 id="get-h" className="text-2xl">What you take away</h2>
+            <p className="mt-4 text-muted">
+              Every number comes from one exact calculation over the whole family tree, the same Bayesian reasoning a genetic
+              counsellor does by hand, checked against published worked examples.
+            </p>
           </div>
+          <dl className="divide-y divide-line border-y border-rule">
+            <div className="grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
+              <dt className="font-serif text-lg font-semibold">A chance for every relative</dt>
+              <dd className="text-muted">
+                Shown on the tree and as &quot;about 1 in 4&quot;. Enter one more result and every other number updates, including
+                obligate carriers and branches that are now clear.
+              </dd>
+            </div>
+            <div className="grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
+              <dt className="font-serif text-lg font-semibold">Who to contact, in order</dt>
+              <dd className="text-muted">
+                Whose test tells the family the most, who to tell now because their chance won&apos;t change, and who to tell once that
+                first result is in.
+              </dd>
+            </div>
+            <div className="grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
+              <dt className="font-serif text-lg font-semibold">A letter for each person</dt>
+              <dd className="text-muted">
+                Calm and plain: what was found, their estimated chance, why their result helps others, and a suggestion to talk to a
+                doctor or genetic counsellor. Copy it or print it.
+              </dd>
+            </div>
+            <div className="grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
+              <dt className="font-serif text-lg font-semibold">A summary for the appointment</dt>
+              <dd className="text-muted">
+                One printout with the tree, the contact order, everyone&apos;s chance and the assumptions used, to take to a genetic
+                counselling visit.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12" aria-labelledby="ex-h">
+        <h2 id="ex-h" className="text-2xl">Try a fictional family first</h2>
+        <ul className="mt-6 divide-y divide-line border-y border-rule bg-white sm:hidden">
+          {EXAMPLES.map((e) => (
+            <li key={e.key} className="px-3 py-4">
+              <p className="font-serif text-lg font-semibold">{e.name}</p>
+              <p className="text-sm text-muted">{e.mode}</p>
+              <p className="mt-2 text-muted">{e.what}</p>
+              <Link href={`/planner?example=${e.key}`} className="btn btn-ghost mt-3">Open this family</Link>
+            </li>
+          ))}
+        </ul>
+        <div className="relative mt-6 hidden sm:block">
+          <table className="w-full border-y border-rule bg-white text-left">
+            <thead className="border-b border-rule text-sm text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-semibold">Family</th>
+                <th scope="col" className="px-4 py-3 font-semibold">What it shows</th>
+                <th scope="col" className="hidden px-4 py-3 font-semibold sm:table-cell">Inheritance</th>
+                <th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {EXAMPLES.map((e) => (
+                <tr key={e.key} className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-4 align-top font-serif text-lg font-semibold sm:px-4">
+                    {e.name}
+                    <span className="mt-1 block font-sans text-sm font-normal text-muted sm:hidden">{e.mode}</span>
+                  </th>
+                  <td className="px-3 py-4 align-top text-muted sm:px-4">{e.what}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-4 align-top text-sm sm:table-cell">{e.mode}</td>
+                  <td className="px-3 py-4 text-right align-top sm:px-4">
+                    <Link href={`/planner?example=${e.key}`} className="btn btn-ghost whitespace-nowrap">
+                      Open<span className="sr-only"> the {e.name}</span>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </>

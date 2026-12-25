@@ -9,7 +9,6 @@ function Eq({ children }: { children: React.ReactNode }) {
 export default function Method() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 leading-relaxed">
-      <p className="text-sm font-semibold uppercase tracking-wider text-teal">Method</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">How CascadeMap computes each number</h1>
       <p className="mt-4 text-lg text-muted">
         Everything is exact probability over a model you can read below. No sampling, no trained model, no hidden presets.

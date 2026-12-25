@@ -1,39 +1,62 @@
 @import "tailwindcss";
 
+/*
+  CascadeMap design tokens: a genetics clinic pedigree worksheet.
+  Type: Source Serif 4 (headings, upright) + Source Sans 3 (text), bundled with next/font.
+  Colour jobs: ink = text and pedigree lines; chart = the one action colour; positive = a positive test only;
+  the pale-to-indigo chance ramp (lib/format.ts riskColor) is the only data colour.
+  Spacing: Tailwind's 4 px scale, used in steps of 1, 2, 3, 4, 6, 8, 12, 16.
+*/
 @theme {
-  --color-ink: #121a33;
-  --color-muted: #4b5675;
-  --color-line: #dde2ee;
-  --color-paper: #f7f8fc;
-  --color-brand: #2c4fa3;
-  --color-brand-dark: #1d3778;
-  --color-brand-soft: #e8edfa;
-  --color-teal: #1f7a8c;
-  --color-teal-soft: #e2f3f5;
-  --color-warn: #8a5300;
-  --color-warn-soft: #fff4df;
-  --color-alert: #b0262f;
-  --color-alert-soft: #fdecee;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --color-ink: #1b2422;
+  --color-muted: #4a5552;
+  --color-line: #d5dbd8;
+  --color-rule: #9aa6a1;
+  --color-paper: #f2f4f3;
+  --color-brand: #14594b;
+  --color-brand-dark: #0c3d33;
+  --color-brand-soft: #e3efeb;
+  --color-teal: #14594b;
+  --color-teal-soft: #e3efeb;
+  --color-warn: #7a4a00;
+  --color-warn-soft: #fbf1df;
+  --color-alert: #a3242c;
+  --color-alert-soft: #fbeaeb;
+  --font-sans: var(--font-text), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-head), Georgia, "Times New Roman", serif;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
 }
 
 html { background: var(--color-paper); color: var(--color-ink); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; border-radius: 6px; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 1.0625rem; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.005em; }
+:focus-visible { outline: 3px solid #e09a00; outline-offset: 2px; border-radius: 2px; }
 .tabular { font-variant-numeric: tabular-nums; }
-.card { background: #fff; border: 1px solid var(--color-line); border-radius: 14px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: 10px; padding: .5rem .9rem; font-weight: 600; font-size: .9rem; transition: background .15s; }
+.card { background: #fff; border: 1px solid var(--color-line); border-radius: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 3px; padding: .5rem 1rem; min-height: 2.75rem; font-weight: 600; font-size: .95rem; border: 1px solid transparent; transition: background-color .12s, border-color .12s; }
 .btn-primary { background: var(--color-brand); color: #fff; }
-.btn-primary:hover { background: var(--color-brand-dark); }
-.btn-ghost { background: #fff; border: 1px solid var(--color-line); color: var(--color-ink); }
-.btn-ghost:hover { background: var(--color-brand-soft); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-.field { width: 100%; border: 1px solid #c5cce0; border-radius: 8px; padding: .4rem .55rem; background: #fff; font-size: .9rem; }
-.label { display: block; font-size: .78rem; font-weight: 600; color: var(--color-muted); margin-bottom: .2rem; text-transform: uppercase; letter-spacing: .03em; }
+.btn-primary:hover { background: var(--color-brand-dark); text-decoration: underline; text-underline-offset: 3px; }
+.btn-ghost { background: #fff; border-color: var(--color-rule); color: var(--color-ink); }
+.btn-ghost:hover { border-color: var(--color-ink); background: var(--color-brand-soft); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.field { width: 100%; border: 1px solid var(--color-rule); border-radius: 3px; padding: .5rem .6rem; min-height: 2.75rem; background: #fff; font-size: 1rem; }
+.label { display: block; font-size: .9rem; font-weight: 600; color: var(--color-ink); margin-bottom: .25rem; }
+.link { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--color-brand-dark); text-decoration-thickness: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print {
   header, footer, .no-print { display: none !important; }
   .print-only { display: block !important; }
-  body { background: #fff; }
+  html, body { background: #fff; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .card { border: 0; }
+  .print-break { break-before: page; }
+  .print-tree { overflow: visible !important; }
+  .print-tree svg { max-width: 100%; height: auto; }
+  .lg\:sticky { position: static !important; }
+  section, li, tr { break-inside: avoid; }
 }
 .print-only { display: none; }

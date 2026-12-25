@@ -81,7 +81,7 @@ export function PedigreeChart({
         const barY = y + DY / 2;
         const kx = kids.map(px);
         return (
-          <g key={c.a + c.b} stroke="#7c86a3" strokeWidth="1.6" fill="none">
+          <g key={c.a + c.b} stroke="#6f7d78" strokeWidth="1.6" fill="none">
             <path d={`M${Math.min(xa, xb) + R} ${y} L${Math.max(xa, xb) - R} ${yb}`} />
             {kids.length > 0 && (
               <>
@@ -100,7 +100,7 @@ export function PedigreeChart({
         const y = py(p.id);
         const r = results?.get(p.id);
         const carrier = r?.carrier ?? NaN;
-        const fill = Number.isFinite(carrier) ? riskColor(carrier) : "#eef0f6";
+        const fill = Number.isFinite(carrier) ? riskColor(carrier) : "#eef1f0";
         const isSel = selected === p.id;
         const label = p.name?.trim() || shortLabel(labels.get(p.id) ?? "");
         const clip = p.sex === "M" ? "url(#sq)" : "url(#ci)";
@@ -128,11 +128,11 @@ export function PedigreeChart({
             }}
             className={onSelect ? "cursor-pointer outline-none [&:focus-visible>.focus]:opacity-100" : ""}
           >
-            <rect className="focus" x={-R - 7} y={-R - 7} width={R * 2 + 14} height={R * 2 + 14} rx="10" fill="none" stroke="#f2a900" strokeWidth="3" opacity="0" />
+            <rect className="focus" x={-R - 7} y={-R - 7} width={R * 2 + 14} height={R * 2 + 14} rx="10" fill="none" stroke="#e09a00" strokeWidth="3" opacity="0" />
             {highlight === p.id && (
-              <rect x={-R - 6} y={-R - 6} width={R * 2 + 12} height={R * 2 + 12} rx="10" fill="none" stroke="#1f7a8c" strokeWidth="2.5" strokeDasharray="5 3" />
+              <rect x={-R - 6} y={-R - 6} width={R * 2 + 12} height={R * 2 + 12} rx="10" fill="none" stroke="#14594b" strokeWidth="2.5" strokeDasharray="5 3" />
             )}
-            {isSel && <rect x={-R - 6} y={-R - 6} width={R * 2 + 12} height={R * 2 + 12} rx="10" fill="#2c4fa3" opacity="0.14" />}
+            {isSel && <rect x={-R - 6} y={-R - 6} width={R * 2 + 12} height={R * 2 + 12} rx="10" fill="#14594b" opacity="0.14" />}
             {p.sex === "M" ? (
               <rect x={-R} y={-R} width={R * 2} height={R * 2} rx="3" fill={fill} />
             ) : (
@@ -140,35 +140,35 @@ export function PedigreeChart({
             )}
             {p.status === "affected" && (
               <g clipPath={clip}>
-                <rect x={-R} y={-R} width={R} height={R} fill="#121a33" />
+                <rect x={-R} y={-R} width={R} height={R} fill="#1b2422" />
               </g>
             )}
             {p.sex === "M" ? (
-              <rect x={-R} y={-R} width={R * 2} height={R * 2} rx="3" fill="none" stroke="#121a33" strokeWidth={isSel ? 2.6 : 1.6} />
+              <rect x={-R} y={-R} width={R * 2} height={R * 2} rx="3" fill="none" stroke="#1b2422" strokeWidth={isSel ? 2.6 : 1.6} />
             ) : (
-              <circle r={R} fill="none" stroke="#121a33" strokeWidth={isSel ? 2.6 : 1.6} />
+              <circle r={R} fill="none" stroke="#1b2422" strokeWidth={isSel ? 2.6 : 1.6} />
             )}
-            {p.deceased && <path d={`M${-R - 6} ${R + 6} L${R + 6} ${-R - 6}`} stroke="#121a33" strokeWidth="1.6" />}
+            {p.deceased && <path d={`M${-R - 6} ${R + 6} L${R + 6} ${-R - 6}`} stroke="#1b2422" strokeWidth="1.6" />}
             {tested && (
               <g transform={`translate(${R - 1} ${-R + 1})`}>
-                <circle r="9" fill={p.test === 0 ? "#fff" : "#b0262f"} stroke={p.test === 0 ? "#121a33" : "#fff"} strokeWidth="1.5" />
-                <text textAnchor="middle" dy="4" fontSize="13" fontWeight="700" fill={p.test === 0 ? "#121a33" : "#fff"}>
+                <circle r="9" fill={p.test === 0 ? "#fff" : "#b0262f"} stroke={p.test === 0 ? "#1b2422" : "#fff"} strokeWidth="1.5" />
+                <text textAnchor="middle" dy="4" fontSize="13" fontWeight="700" fill={p.test === 0 ? "#1b2422" : "#fff"}>
                   {p.test === 0 ? "−" : "+"}
                 </text>
               </g>
             )}
             {p.id === ped.probandId && (
-              <path d={`M${-R - 16} ${R + 12} L${-R - 3} ${R - 1} M${-R - 3} ${R - 1} l-7 1 M${-R - 3} ${R - 1} l-1 7`} stroke="#121a33" strokeWidth="2" fill="none" strokeLinecap="round" />
+              <path d={`M${-R - 16} ${R + 12} L${-R - 3} ${R - 1} M${-R - 3} ${R - 1} l-7 1 M${-R - 3} ${R - 1} l-1 7`} stroke="#1b2422" strokeWidth="2" fill="none" strokeLinecap="round" />
             )}
             {r && (
               <g transform={`translate(0 ${R + 15})`}>
-                <rect x={-27} y={-11} width="54" height="19" rx="9.5" fill={r.obligate ? "#2c2d70" : r.cleared ? "#eef0f6" : "#fff"} stroke="#c5cce0" />
-                <text textAnchor="middle" dy="3.5" fontSize="12" fontWeight="700" className="tabular" fill={r.obligate ? "#fff" : "#121a33"}>
+                <rect x={-27} y={-11} width="54" height="19" rx="9.5" fill={r.obligate ? "#2c2d70" : r.cleared ? "#eef1f0" : "#fff"} stroke="#b9c3bf" />
+                <text textAnchor="middle" dy="3.5" fontSize="12" fontWeight="700" className="tabular" fill={r.obligate ? "#fff" : "#1b2422"}>
                   {pct(r.carrier)}
                 </text>
               </g>
             )}
-            <text textAnchor="middle" fontSize="11.5" fill="#4b5675" y={R + 40}>
+            <text textAnchor="middle" fontSize="11.5" fill="#4a5552" y={R + 40}>
               {wrap(label).map((l, i) => (
                 <tspan key={i} x="0" dy={i === 0 ? 0 : 13}>
                   {l}
@@ -184,7 +184,7 @@ export function PedigreeChart({
 
 export function Legend() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted" aria-label="Chart legend">
+    <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted" aria-label="Chart legend">
       <li className="flex items-center gap-2">
         <span className="inline-block h-3 w-24 rounded" style={{ background: `linear-gradient(90deg, ${riskColor(0)}, ${riskColor(0.25)}, ${riskColor(0.5)}, ${riskColor(1)})` }} />
         0% → 100% chance of carrying
@@ -192,14 +192,14 @@ export function Legend() {
       <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 border border-ink bg-white" />male</li>
       <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full border border-ink bg-white" />female</li>
       <li className="flex items-center gap-1.5">
-        <svg width="14" height="14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" fill="#fff" stroke="#121a33" /><rect x="1" y="1" width="6" height="6" fill="#121a33" /></svg>
+        <svg width="14" height="14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" fill="#fff" stroke="#1b2422" /><rect x="1" y="1" width="6" height="6" fill="#1b2422" /></svg>
         affected
       </li>
       <li className="flex items-center gap-1.5"><span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-alert text-[10px] font-bold text-white">+</span>tested positive</li>
       <li className="flex items-center gap-1.5"><span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-ink bg-white text-[10px] font-bold">−</span>tested negative</li>
       <li className="flex items-center gap-1.5"><span className="inline-block rounded-full bg-[#2c2d70] px-1.5 text-[10px] font-bold text-white">&gt;99.9%</span>obligate carrier</li>
       <li className="flex items-center gap-1.5">
-        <svg width="16" height="14" aria-hidden="true"><path d="M1 13 L13 1" stroke="#121a33" strokeWidth="1.5" /></svg>deceased
+        <svg width="16" height="14" aria-hidden="true"><path d="M1 13 L13 1" stroke="#1b2422" strokeWidth="1.5" /></svg>deceased
       </li>
     </ul>
   );

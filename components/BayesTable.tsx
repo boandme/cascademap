@@ -7,10 +7,10 @@ export interface BayesRow {
 export function BayesTable({ caption, rows }: { caption: string; rows: BayesRow[] }) {
   return (
     <table className="w-full text-sm tabular">
-      <caption className="pb-2 text-left text-xs font-semibold uppercase tracking-wide text-muted">{caption}</caption>
+      <caption className="pb-2 text-left text-sm font-semibold text-ink">{caption}</caption>
       <thead>
         <tr className="border-b border-line text-left">
-          <th scope="col" className="py-2 pr-3 font-medium text-muted"> </th>
+          <th scope="col" className="py-2 pr-3 font-medium text-muted">Step</th>
           <th scope="col" className="py-2 pr-3 font-semibold">Carrier</th>
           <th scope="col" className="py-2 font-semibold">Not a carrier</th>
         </tr>

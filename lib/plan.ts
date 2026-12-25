@@ -67,3 +67,21 @@ export function familyPlan(ped: Pedigree, result: InferenceResult): FamilyPlan {
   wait.sort((a, b) => b.range[1] - a.range[1] || b.carrier - a.carrier);
   return { first, now, wait, lowCount };
 }
+
+export type NextStep = { kind: "first" | "now" | "wait" | "low" | "tested" | "deceased" | "proband"; text: string };
+
+/** The next step for one person, in words, from the family plan. Used by the table and the printed summary. */
+export function nextStep(ped: Pedigree, plan: FamilyPlan, id: string): NextStep {
+  const p = ped.people.find((q) => q.id === id);
+  if (!p) return { kind: "low", text: "" };
+  if (id === ped.probandId) return { kind: "proband", text: "Holds the family result" };
+  if (p.deceased) return { kind: "deceased", text: "Deceased: counts in the calculation only" };
+  if (p.test !== null) return { kind: "tested", text: p.test === 0 ? "Tested negative" : "Tested positive" };
+  const minor = p.age != null && p.age < 18 ? " (under 18: testing usually waits for adulthood)" : "";
+  if (plan.first.some((e) => e.id === id))
+    return { kind: "first", text: `Contact first: a test here decides who else needs one${minor}` };
+  if (plan.now.some((e) => e.id === id)) return { kind: "now", text: `Tell now: their chance won't change${minor}` };
+  const w = plan.wait.find((e) => e.id === id);
+  if (w) return { kind: "wait", text: `Tell after the first result${minor}` };
+  return { kind: "low", text: "Near the population rate: no step suggested" };
+}
