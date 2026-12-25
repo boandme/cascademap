@@ -344,7 +344,7 @@ function PersonEditor({
             </p>
           )}
           {rank > 0 && rec && (
-            <p className="mt-1 text-sm font-medium text-teal">#{rank} most informative test in the family ({rec.infoGain.toFixed(2)} bits)</p>
+            <p className="mt-1 text-sm font-medium text-teal">{rank === 1 ? "The most useful test in the family" : `Number ${rank} of the most useful tests in the family`} ({rec.infoGain.toFixed(2)} bits)</p>
           )}
         </div>
         <button className="btn btn-ghost !px-2 !py-1 text-sm" onClick={onClose} aria-label="Close editor">
