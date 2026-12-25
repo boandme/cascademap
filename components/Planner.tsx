@@ -207,7 +207,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               <span className="ml-2 font-sans text-sm font-normal text-muted">{MODE_NAMES[ped.settings.mode]}</span>
             </h2>
             <span className="text-sm text-muted tabular" aria-live="polite">
-              {loading ? "Calculating…" : result ? `Exact inference over ${ped.people.length} people · ${result.ms} ms` : ""}
+              {loading ? "Calculating…" : result ? `Exact inference over ${ped.people.length} ${ped.people.length === 1 ? "person" : "people"} · ${result.ms} ms` : ""}
             </span>
           </div>
           <p className="no-print px-4 pt-2 text-sm text-muted sm:hidden">Swipe sideways to see the whole family.</p>
@@ -216,6 +216,12 @@ export function Planner({ initialExample }: { initialExample?: string }) {
               <PedigreeChart ped={ped} results={resMap} labels={labels} selected={selected} onSelect={setSelected} highlight={highlight} />
             </div>
           </div>
+          {ped.people.length <= 2 && (
+            <p className="no-print mx-4 mb-3 border-t border-line pt-3 text-ink">
+              Start with the people closest to you. Select <strong>You</strong>, add <strong>Parents</strong>, then brothers, sisters and
+              children. Mark anyone who has had the test. Everyone&apos;s chance appears as you go, and no names are needed.
+            </p>
+          )}
           <div className="border-t border-line px-4 py-3">
             <Legend />
           </div>
@@ -505,7 +511,12 @@ function FamilyPlanCard({
   if (plan.first.length)
     steps.push({
       title: plan.first.length > 1 ? `Test one of these first` : "Test first",
-      why: settles > 0 ? `Their result could settle ${settles} other relative${settles > 1 ? "s" : ""}, so it decides who else needs a test.` : "Their result tells the rest of the family the most.",
+      why:
+        settles > 0
+          ? `Their result could settle ${settles} other relative${settles > 1 ? "s" : ""}, so it decides who else needs a test.`
+          : topRank && topRank.outcomes.every((o) => o.settles.length === 0 && o.moves.length === 0)
+            ? "Their own result is the main open question here; it changes little for anyone else."
+            : "Their result tells the rest of the family the most.",
       people: plan.first.map((e) => who(e)),
     });
   if (plan.now.length)
