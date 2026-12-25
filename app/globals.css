@@ -57,6 +57,10 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -
   .print-tree { overflow: visible !important; }
   .print-tree svg { max-width: 100%; height: auto; }
   .lg\:sticky { position: static !important; }
+  body:not([data-print="letter"]) .summary-hide { display: none !important; }
+  body[data-print="letter"] main *:not(:has(.letter-sheet)):not(.letter-sheet):not(.letter-sheet *) { display: none !important; }
+  body[data-print="letter"] main *:has(.letter-sheet) { border: 0 !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+  body[data-print="letter"] .letter-sheet { border: 0; background: #fff; padding: 0; font-size: 12pt; }
   section, li, tr { break-inside: avoid; }
 }
 .print-only { display: none; }

@@ -5,7 +5,7 @@ import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
 const text = Source_Sans_3({ subsets: ["latin"], variable: "--font-text", display: "swap" });
-const head = Source_Serif_4({ subsets: ["latin"], variable: "--font-head", weight: ["600", "700"], display: "swap" });
+const head = Source_Serif_4({ subsets: ["latin"], variable: "--font-head", weight: ["400", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "CascadeMap: who in the family should be tested next?",

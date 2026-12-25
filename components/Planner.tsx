@@ -325,7 +325,7 @@ function PersonEditor({
 
   const id = (s: string) => `${person.id}-${s}`;
   return (
-    <section className="no-print card p-5 space-y-4" aria-labelledby={id("h")}>
+    <section className="summary-hide card p-5 space-y-4" aria-labelledby={id("h")}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id={id("h")} className="text-lg font-semibold">{label}</h2>
@@ -449,9 +449,9 @@ function PersonEditor({
           </div>
           {letterErr && <p role="alert" className="text-sm text-alert">{letterErr}</p>}
           {letter && (
-            <div ref={letterRef} tabIndex={-1} className="rounded-lg border border-line bg-paper p-4 outline-none">
+            <div ref={letterRef} tabIndex={-1} className="letter-sheet rounded-lg border border-line bg-paper p-4 outline-none">
               <p className="text-sm font-semibold text-ink">Subject: {letter.subject}</p>
-              <div className="mt-2 whitespace-pre-wrap font-serif text-[15px] leading-relaxed">{letter.body}</div>
+              <div className="mt-2 whitespace-pre-wrap font-serif text-base font-normal leading-relaxed">{letter.body}</div>
               <div className="no-print mt-3 flex gap-2">
                 <button
                   className="btn btn-ghost text-sm"
@@ -462,7 +462,17 @@ function PersonEditor({
                 >
                   {copied ? "Copied" : "Copy text"}
                 </button>
-                <button className="btn btn-ghost text-sm" onClick={() => window.print()}>Print</button>
+                <button
+                  className="btn btn-ghost text-sm"
+                  onClick={() => {
+                    document.body.dataset.print = "letter";
+                    const done = () => { delete document.body.dataset.print; window.removeEventListener("afterprint", done); };
+                    window.addEventListener("afterprint", done);
+                    window.print();
+                  }}
+                >
+                  Print letter
+                </button>
               </div>
             </div>
           )}
