@@ -201,6 +201,9 @@ export function Legend() {
       <li className="flex items-center gap-1.5">
         <svg width="16" height="14" aria-hidden="true"><path d="M1 13 L13 1" stroke="#1b2422" strokeWidth="1.5" /></svg>deceased
       </li>
+      <li className="flex items-center gap-1.5">
+        <svg width="18" height="18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="#14594b" strokeWidth="2" strokeDasharray="4 2" /></svg>test first
+      </li>
     </ul>
   );
 }
