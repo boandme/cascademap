@@ -141,7 +141,7 @@ export default function Home() {
                   <td className="hidden whitespace-nowrap px-4 py-4 align-top text-sm sm:table-cell">{e.mode}</td>
                   <td className="px-3 py-4 text-right align-top sm:px-4">
                     <Link href={`/planner?example=${e.key}`} className="btn btn-ghost whitespace-nowrap">
-                      Open<span className="sr-only"> the {e.name}</span>
+                      Open<span className="sr-only">: {e.name}</span>
                     </Link>
                   </td>
                 </tr>

@@ -227,7 +227,7 @@ export function Planner({ initialExample }: { initialExample?: string }) {
         <section className="card lg:col-span-8 overflow-hidden lg:sticky lg:top-4" aria-labelledby="tree-h">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 id="tree-h" className="font-semibold">
-              {ped.settings.condition?.trim() || "Family tree"}
+              {ped.settings.condition?.trim() || "Family tree"}{" "}
               <span className="ml-2 font-sans text-sm font-normal text-muted">{MODE_NAMES[ped.settings.mode]}</span>
             </h2>
             <span className="text-sm text-muted tabular" aria-live="polite">
