@@ -19,6 +19,7 @@ relative, and prints a one-page summary to take to a genetic counselling appoint
 - For each untested relative, the planner simulates each possible result and measures how much uncertainty it would remove
   from the rest of the family (expected information gain). `lib/plan.ts` turns that ranking into an order of contact.
 - `lib/letter.ts` writes the family letters; `lib/relationships.ts` names each relative from the tree.
+- `lib/ped.ts` exports and opens six-column PED (LINKAGE) files, so a counsellor can bring a tree from another tool.
 - Autosomal dominant, autosomal recessive and X-linked recessive inheritance.
 
 ## Run it

@@ -8,6 +8,7 @@ import { addChild, addParents, addPartner, addSibling, canRemove, removePerson, 
 import { oneIn, pct } from "@/lib/format";
 import { relationshipLabels } from "@/lib/relationships";
 import { familyPlan, nextStep, type PlanEntry } from "@/lib/plan";
+import { fromPed, toPed } from "@/lib/ped";
 import type { InferenceError, InferenceResult, Mode, Pedigree, Person, Recommendation } from "@/lib/types";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -151,18 +152,41 @@ export function Planner({ initialExample }: { initialExample?: string }) {
           }}>
             Save file
           </button>
+          <button className="btn btn-ghost" onClick={() => {
+            const blob = new Blob([toPed(ped)], { type: "text/plain" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "cascademap-family.ped";
+            a.click();
+            URL.revokeObjectURL(a.href);
+          }}>
+            Export PED
+          </button>
           <label className="btn btn-ghost relative cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-[#e09a00]">
             Open file
             <input
               type="file"
-              accept="application/json,.json"
+              accept="application/json,.json,.ped,.txt,text/plain"
               className="sr-only"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";
                 if (!f) return;
+                const text = await f.text();
+                if (/\.(ped|txt)$/i.test(f.name) || !text.trim().startsWith("{")) {
+                  const r = fromPed(text, ped.settings);
+                  if (!r.ok) { setNotice(`That PED file couldn't be read: ${r.error}`); return; }
+                  setExampleKey("file");
+                  setResult(null);
+                  setPed(r.pedigree);
+                  setSelected(r.pedigree.probandId);
+                  setNotice(
+                    `Read ${r.pedigree.people.length} people from the PED file${r.families > 1 ? " (first family only)" : ""}. PED files hold no test results, so mark who tested positive. The first person in the file is shown as You.`,
+                  );
+                  return;
+                }
                 try {
-                  const parsed = JSON.parse(await f.text());
+                  const parsed = JSON.parse(text);
                   const res = await apiFetch("/api/infer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
                   const data = await res.json();
                   if (res.status === 400) { setNotice(`That file isn't a CascadeMap family: ${data.error}`); return; }

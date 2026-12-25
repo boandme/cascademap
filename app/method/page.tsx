@@ -97,6 +97,10 @@ export default function Method() {
         <li>Penetrance and phenocopy values are user assumptions. The default AD curve is a placeholder for teaching, not a gene estimate.</li>
         <li>No linkage, no reduced fertility, no mosaicism; people are assumed to be biological relatives as drawn.</li>
         <li>Family trees up to 40 people.</li>
+        <li>
+          A family can be saved as a CascadeMap file, or exported and opened as a six-column PED (LINKAGE) file: family, person, father,
+          mother, sex and affected status. PED holds no test results or ages, so those are entered after opening one.
+        </li>
       </ul>
 
       <h2 className="mt-10 text-xl font-semibold">References</h2>
